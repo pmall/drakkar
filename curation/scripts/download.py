@@ -1,15 +1,21 @@
 """Download the file at each URL, and convert it to text for the curation.
 
-    uv run ./curation/scripts/download.py <dir> <url>...
+    uv run ./curation/scripts/download.py <dir> <url>... [--name <name>]
 
-It saves the file at each URL, whatever its size (a supplementary file the article links to, a
-commercial construct's page or datasheet) in `<dir>` (the type from the response when its name gives
-none), an archive unpacked (its videos left out), a document's images saved beside it, each file but
-an image converted beside it, as `parse.py` does; a TIFF or a BMP image saved as PNG. Under a `#`
+For a file looked up (a dataset the text cites, a supplier's page or datasheet, a sequence): saved
+in `<dir>` (`<dir>/work/` of a publication) under the name its URL gives, with the type from the
+response when the name gives none. For a listed file of a publication put in its place, one URL
+with `--name`, the name the article gives it: saved in its folder, `<dir>` being
+`<pmid>.supp/` or `<pmid>.fig/`, under that name, with the extension of its type when it has none,
+replacing a file of that name; then `parse.py <publication dir>` fills its entry of the manifest.
+
+Whatever its size. Each file made ready to read and converted beside it, as `parse.py` does: an
+archive replaced by its files, `<archive>.<file>` (its videos left out), a document's images saved
+beside it, a TIFF or a BMP image saved as PNG, each file but an image converted. Under a `#`
 header, one line per file, starting with its URL: its entry, as in the manifest
-(`curation/src/curation/fetch.py`), in JSON, its paths starting with `<dir>` (an image: `file`
-alone), or why it could not be had (the HTTP outcome, not converted). An option the script does not
-define is ignored, never refused.
+(`curation/src/curation/parse.py`), in JSON, its paths starting with `<dir>` (an image: `file`
+alone), or why it could not be had (the HTTP outcome, not converted). An option the script does
+not define is ignored, never refused.
 """
 
 import argparse
@@ -22,6 +28,9 @@ parser = argparse.ArgumentParser(
 )
 parser.add_argument("dir", type=Path)
 parser.add_argument("urls", nargs="+")
+parser.add_argument("--name")
 args, _ = parser.parse_known_args()  # an option it does not define is ignored, never refused
-lines = [f"{url}\t{line}" for url in args.urls for line in download(args.dir, url)]
+if args.name and len(args.urls) > 1:
+    parser.error("--name names one file: give one URL")
+lines = [f"{url}\t{line}" for url in args.urls for line in download(args.dir, url, name=args.name)]
 print("\n".join(["#url\tmanifest entry, or why", *lines]))

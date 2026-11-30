@@ -2,7 +2,7 @@
 convert them to text for the curation; or one file, at a URL: `fetch` and `download`, run by
 `curation/scripts/fetch.py` and `curation/scripts/download.py`, which describe them.
 
-`fetch` downloads the full text in three steps. Each step is a list of routes, each route
+`fetch` downloads the full text in four steps. Each step is a list of routes, each route
 answering yes or no by one test.
 
 1. Access: the article is free when it has a PMCID, when OpenAlex or Unpaywall list a free copy,
@@ -22,26 +22,22 @@ answering yes or no by one test.
    route that serves one, whatever route gave the article: the PMC open access files, the link
    the article gives (never the PMC website's, which is behind a challenge), the publisher's page,
    then Europe PMC's supplementary files service. A video, the Reporting Summary and the peer
-   review file (both by their caption) are skipped. A file over 100 MB is never downloaded, by
-   the size the server announces or once its download passes 100 MB, nor read from Europe PMC's
-   archive: it is left to a download by hand (`download`), when judged needed.
+   review file (both by their caption) are never fetched, judged not needed. A file over 100 MB
+   is never downloaded, by the size the server announces or once its download passes 100 MB, nor
+   read from Europe PMC's archive: it is judged by hand, and downloaded (`download`) when needed.
+4. The figures of an XML or HTML article, the images it shows (`images`; a PDF's figures are on
+   its pages): an XML's by their file names, from the PMC open access files, else from the
+   images of the PMC article page (asked once); a page's at the URLs it gives.
 
-It writes the article, `<pmid>.xml`, `<pmid>.html` or `<pmid>.pdf`, the supplementary files in
-`<pmid>.supp/`, and the article's figures, the other images of the PMC open access files, in
-`<pmid>.fig/`. Then the parser (`parse.py`) makes each file ready to read (`prepare`) and
-converts it, as `parse.py` describes: an archive replaced by its files, a TIFF or a BMP image by
-its PNG, a document's images saved beside it, each file but an image converted, its texts beside
-it.
+It writes the article, an XML or HTML article as its original, `<pmid>.orig.xml` or
+`<pmid>.orig.html`, a PDF as `<pmid>.pdf`; each listed file in its folder, the supplementary files
+in `<pmid>.supp/`, the figures in `<pmid>.fig/`, under the name the article gives it (with the
+extension of its type when it has none), made ready to read (`prepare`); and the judgment on a
+file never fetched, beside where it would be, `<name>.not-needed.txt`. A file already in its
+place, or judged, is not downloaded again: a fetch run again keeps what was put there by hand.
 
-Last, when the article was downloaded, the manifest `manifest.json`, every file downloaded:
-`article`, with `file`, the original, `text`, its text, and `bytes`, the size of the text;
-`supplements`, each with the `name` the article gives it (the files of an archive and the images
-of a document under its name), `file`, then `text` and `bytes`, or for a spreadsheet `sheets`,
-each with `sheet`, its name, `text` and `bytes`; `figures`, the paths of the figures. An image, or
-a file that could not be converted, has its `file` alone. Paths are relative to `<dir>`. A
-publication directory set up from files the user provides holds the same: each file converted
-with `curation/scripts/parse.py`, which prints its entries, and the manifest in this format,
-`bytes` optional.
+Last, when the article was downloaded, the manifest, `manifest.json`, written from the article's
+list of files by `fill` (`parse.py`, which describes it), which converts each file.
 
 Configuration, in the project's `.env`: `UNPAYWALL_EMAIL`, the address Unpaywall asks for to
 answer a request. Without it Unpaywall is not asked at all.
@@ -49,7 +45,6 @@ answer a request. Without it Unpaywall is not asked at all.
 
 import io
 import json
-import mimetypes
 import os
 import re
 import urllib.error
@@ -67,17 +62,28 @@ from lxml.etree import _Element  # pyright: ignore[reportPrivateUsage]
 
 from curation.parse import (
     IMAGES,
+    NOT_NEEDED,
+    SUFFIXES,
     VIDEOS,
     XLINK,
+    Filled,
+    Listed,
+    ParseError,
     class_names,
     entries,
-    entry,
-    is_image,
+    extension,
+    file_name,
+    fill,
+    images,
     is_video,
     one_line,
+    owned,
     prepare,
+    safe_name,
     save,
+    save_as,
     tag_name,
+    typed,
 )
 
 EUROPE_PMC = "https://www.ebi.ac.uk/europepmc/webservices/rest"
@@ -89,27 +95,6 @@ PMC_PAGE = "https://pmc.ncbi.nlm.nih.gov/articles"
 # Publishers refuse requests without a browser user agent.
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"
 TIMEOUT = 30
-SUPPLEMENT_SUFFIXES = {
-    ".xlsx",
-    ".xls",
-    ".xlsm",
-    ".csv",
-    ".tsv",
-    ".txt",
-    ".docx",
-    ".doc",
-    ".pptx",
-    ".ppt",
-    ".pdf",
-    ".zip",
-    ".rar",
-    ".7z",
-    ".tar",
-    ".tgz",
-    ".gz",
-    ".bz2",
-    ".xz",
-}
 # Preprints are not peer-reviewed publications: their copies are never fetched.
 PREPRINT_HOSTS = (
     "biorxiv.org",
@@ -125,7 +110,6 @@ PMC_HOSTS = ("ncbi.nlm.nih.gov", "europepmc.org")
 # Services, not copies: a failure there says nothing of where the article is blocked.
 SERVICES = (PMC_AWS, EUROPE_PMC, EFETCH)
 CAPTION_LENGTH = 200
-MANIFEST = "manifest.json"
 # A supplementary file over it is never downloaded automatically, only by hand once judged needed.
 LIMIT = 100 * 2**20
 CHUNK = 2**20
@@ -230,38 +214,27 @@ def _text(el: _Element) -> str:
     return one_line(" ".join(str(t) for t in el.itertext()))
 
 
-def _extension(name: str) -> str:
-    """The extension of a file name when it names a file type: not `.s004` in PLOS's
-    `journal.ppat.1002331.s004`."""
-    suffix = Path(name).suffix.lower()
-    known = SUPPLEMENT_SUFFIXES | VIDEOS | IMAGES
-    return suffix if suffix in known or mimetypes.guess_type(f"x{suffix}")[0] else ""
-
-
-def _url_name(url: str) -> str:
-    """The last part of the URL's path, or of its query when the path names no file."""
-    parsed = urlparse(url)
-    name = Path(unquote(parsed.path)).name
-    if not _extension(name) and parsed.query:
-        name = re.split(r"[=/]", unquote(parsed.query))[-1]
-    return name
-
-
-def _left_out(name: str, caption: str = "") -> bool:
-    """Whether a supplementary file is never fetched: a video (or an archive named as videos,
-    `movies_s1_to_s3.zip`), or by its caption the Reporting Summary (a checklist) or the peer
-    review file: none holds an interaction."""
+def _left_out(name: str, caption: str = "") -> str | None:
+    """Why a supplementary file is never fetched, when it is not: a video (or an archive named
+    as videos, `movies_s1_to_s3.zip`), or by its caption the Reporting Summary (a checklist) or
+    the peer review file: none holds an interaction."""
     if is_video(name):
-        return True
-    useless = r"reporting summary|peer review (file|report)|transparent peer review"
-    return re.search(useless, caption, re.I) is not None
+        return "a video"
+    if re.search(r"reporting summary", caption, re.I):
+        return "the reporting summary, a checklist"
+    if re.search(r"peer review (file|report)|transparent peer review", caption, re.I):
+        return "the peer review file"
+    return None
 
 
-def _typed(name: str, content_type: str) -> str:
-    """A file name with the extension of its type, from the response when the name gives none."""
-    if Path(name).suffix.lower() not in SUPPLEMENT_SUFFIXES | IMAGES:
-        name += mimetypes.guess_extension(content_type) or ""
-    return name
+def _saved_name(name: str, url: str, content_type: str) -> str:
+    """The name a listed file is saved under: the name the article gives it, with the
+    extension of its type when it has none, from its URL, else from the response."""
+    if extension(name):
+        return name
+    if found := extension(file_name(url)):
+        return name + found
+    return typed(name, content_type)
 
 
 def _same_file(name: str, url: str, text: str = "") -> bool:
@@ -271,11 +244,11 @@ def _same_file(name: str, url: str, text: str = "") -> bool:
     whole in the link's text."""
     if Path(unquote(urlparse(url).path)).name.lower() == name.lower():
         return True
-    stem = (Path(name).stem if _extension(name) else name).lower()
+    stem = (Path(name).stem if extension(name) else name).lower()
     whole = rf"(?<![a-z0-9]){re.escape(stem)}(?![a-z0-9])"
     if len(stem) >= 3 and re.search(whole, unquote(url).lower()):
         return True
-    return not _extension(name) and bool(re.search(whole, one_line(text).lower()))
+    return not extension(name) and bool(re.search(whole, one_line(text).lower()))
 
 
 def _is_preprint(location: dict[str, Any]) -> bool:
@@ -362,7 +335,7 @@ def pmc_page_supplements(page: bytes) -> list[Supplement]:
         for a in section.iter("a"):
             href = a.get("href") or ""
             if "/bin/" in href:
-                name = _url_name(href)
+                name = file_name(href)
                 found.setdefault(name, Supplement(name, _text(section)))
     return list(found.values())
 
@@ -452,9 +425,9 @@ def supplement_links(page: bytes, base: str) -> list[Supplement]:
         lowered = unquote(url).lower()
         named = re.search(r"supp|mmc\d|moesm", lowered) or re.search(r"supp|additional", text, re.I)
         suffix = Path(urlparse(url).path).suffix.lower()
-        typed = suffix in SUPPLEMENT_SUFFIXES | VIDEOS | IMAGES or "supplementary" in lowered
-        if named and typed and url not in found:
-            found[url] = Supplement(_url_name(url), text, url)
+        of_type = suffix in SUFFIXES | VIDEOS | IMAGES or "supplementary" in lowered
+        if named and of_type and url not in found:
+            found[url] = Supplement(file_name(url), text, url)
     return list(found.values())
 
 
@@ -467,8 +440,12 @@ class Fetch:
         self.work: dict[str, Any] = {}
         self.pmcids: list[str] = []
         self.doi: str | None = None
-        self.listed: list[Supplement] = []
+        self.listed: list[Supplement] | None = None  # the supplementary files, once known
+        self.supplements: list[Listed] = []  # the list of the manifest
+        self.figures: list[Listed] = []
+        self.filled: Filled | None = None
         self.oa_files: dict[str, str] = {}  # the PMC open access files, name to URL
+        self.pmc_pages: dict[str, Response] = {}  # the PMC article pages asked, by PMCID
         self._page: Response | None = None
         self._copies: list[dict[str, Any]] | None = None
         self._archive: tuple[zipfile.ZipFile | None, str] | None = None  # and its outcome
@@ -577,7 +554,12 @@ class Fetch:
         yield self.pdfs
 
     def _save(self, body: bytes, suffix: str) -> None:
-        name = f"{self.pmid}{suffix}"
+        """The article saved: an XML or HTML article as its original, `<pmid>.orig.<ext>`, a
+        PDF as `<pmid>.pdf`; an article saved before from another route removed, with its
+        text."""
+        for old in (".orig.xml", ".orig.html", ".pdf", ".html", ".txt"):
+            (self.out / f"{self.pmid}{old}").unlink(missing_ok=True)
+        name = f"{self.pmid}{suffix}" if suffix == ".pdf" else f"{self.pmid}.orig{suffix}"
         (self.out / name).write_bytes(body)
         self.report["file"] = name
 
@@ -632,6 +614,7 @@ class Fetch:
         r = self._try(f"{PMC_PAGE}/{pmcid}/")
         if r.status != 200:
             return False
+        self.pmc_pages[pmcid] = r
         if problem := pmc_page_problem(r.body):
             self._note(problem)
             return False
@@ -695,31 +678,50 @@ class Fetch:
                 ):
                     yield link.url
 
+    def _listed(self, item: Supplement) -> tuple[Listed, bool]:
+        """A supplementary file put on the list, and whether it is still to download: not when
+        its files are in its folder already, nor when it is judged not needed (one never
+        fetched is judged here, `_left_out`)."""
+        listed = Listed(item.name, item.url)
+        self.supplements.append(listed)
+        folder = self.out / f"{self.pmid}.supp"
+        name = safe_name(item.name)
+        judgment = folder / f"{name}{NOT_NEEDED}"
+        here = [p.name for p in folder.iterdir()] if folder.is_dir() else []
+        if owned(name, here) or judgment.is_file():
+            return listed, False
+        if why := _left_out(item.name, item.caption):
+            folder.mkdir(parents=True, exist_ok=True)
+            judgment.write_text(why + "\n")
+            return listed, False
+        return listed, True
+
     def find(self, items: list[Supplement]) -> list[tuple[Supplement, list[dict[str, str]]]]:
-        """Each file looked for on every route, one over the limit left out; returns the files
-        still missing, with every place tried."""
-        missing: list[tuple[Supplement, list[dict[str, str]]]] = []
+        """Each file put on the list and looked for on every route, one over the limit left
+        out; returns the files still missing, with every place tried."""
+        missing: list[tuple[Supplement, Listed, list[dict[str, str]]]] = []
         for item in items:
-            if _left_out(item.name, item.caption):
+            listed, wanted = self._listed(item)
+            if not wanted:
                 continue
             tried: list[dict[str, str]] = []
             for url in dict.fromkeys(self.supplement_routes(item)):
                 r = self.get(url, LIMIT)
                 tried.append({"url": url, "outcome": _outcome(r)})
                 if r.over_limit:
-                    self._over(item, url, r.size)
+                    self._over(item, listed, url, r.size)
                     break
-                if self._take(item, r, url, tried):
+                if self._take(item, listed, r, url, tried):
                     break
             else:
-                missing.append((item, tried))
+                missing.append((item, listed, tried))
         if missing and self.pmcids:
             missing = self.from_europe_pmc(missing)
-        return missing
+        return [(item, tried) for item, _, tried in missing]
 
     def from_europe_pmc(
-        self, missing: list[tuple[Supplement, list[dict[str, str]]]]
-    ) -> list[tuple[Supplement, list[dict[str, str]]]]:
+        self, missing: list[tuple[Supplement, Listed, list[dict[str, str]]]]
+    ) -> list[tuple[Supplement, Listed, list[dict[str, str]]]]:
         """Europe PMC's supplementary files service: one archive of all of them, slow, so it is
         asked once and last."""
         url = f"{EUROPE_PMC}/{self.pmcids[0]}/supplementaryFiles"
@@ -729,62 +731,121 @@ class Fetch:
             no_archive = "" if archive or r.over_limit else ", no archive"
             self._archive = (archive, _outcome(r) + no_archive)
         archive, outcome = self._archive
-        still: list[tuple[Supplement, list[dict[str, str]]]] = []
-        for item, tried in missing:
-            members = [
-                m
-                for m in (archive.infolist() if archive else [])
-                if not m.is_dir() and _same_file(item.name, Path(m.filename).name)
-            ]
-            for member in members:
-                assert archive is not None
-                where = f"{url}#{member.filename}"
-                if member.file_size > LIMIT:
-                    self._over(item, where, member.file_size)
-                    continue
-                body = archive.read(member)
-                self._keep(item, Path(member.filename).name, body, where)
-            if not members:
+        still: list[tuple[Supplement, Listed, list[dict[str, str]]]] = []
+        for item, listed, tried in missing:
+            member = next(
+                (
+                    m
+                    for m in (archive.infolist() if archive else [])
+                    if not m.is_dir() and _same_file(item.name, Path(m.filename).name)
+                ),
+                None,
+            )
+            if member is None:
                 place = outcome if archive is None else f"{outcome}, not in it"
-                still.append((item, [*tried, {"url": url, "outcome": place}]))
+                still.append((item, listed, [*tried, {"url": url, "outcome": place}]))
+                continue
+            assert archive is not None
+            where = f"{url}#{member.filename}"
+            if member.file_size > LIMIT:
+                self._over(item, listed, where, member.file_size)
+            else:
+                name = _saved_name(item.name, member.filename, "")
+                self._keep(listed, name, archive.read(member), where)
         return still
 
-    def _take(self, item: Supplement, r: Response, url: str, tried: list[dict[str, str]]) -> bool:
-        """Whether a response is the file: kept, or skipped once its type shows a video."""
+    def _take(
+        self, item: Supplement, listed: Listed, r: Response, url: str, tried: list[dict[str, str]]
+    ) -> bool:
+        """Whether a response is the file: kept, or judged not needed once its type shows a
+        video."""
         if r.status != 200:
             return False
         if r.content_type.startswith("video/"):  # a link that named no type
+            listed.url = url
+            folder = self.out / f"{self.pmid}.supp"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{safe_name(item.name)}{NOT_NEEDED}").write_text("a video\n")
             return True
         if _is_html(r):
             tried[-1]["outcome"] += ", an HTML page"
             return False
-        name = item.name if _extension(item.name) else _url_name(url)
-        self._keep(item, _typed(name, r.content_type), r.body, url)
+        self._keep(listed, _saved_name(item.name, url, r.content_type), r.body, url)
         return True
 
-    def _over(self, item: Supplement, url: str, size: int | None) -> None:
+    def _over(self, item: Supplement, listed: Listed, url: str, size: int | None) -> None:
         """A supplementary file over the limit: not downloaded, reported with its URL."""
+        listed.url, listed.size = url, size
         self.report["over_limit"].append({"name": item.name, "url": url, "size": size})
 
-    def _keep(self, item: Supplement, name: str, body: bytes, url: str) -> None:
-        """A supplementary file saved and made ready to read (`prepare`): each file it gives
-        listed under its name."""
-        path = save(self.out / f"{self.pmid}.supp", name, body)
-        for ready in prepare(self.out, str(path.relative_to(self.out))):
-            self.report.setdefault("supplements", []).append(
-                {"name": item.name, "file": ready, "url": url}
-            )
+    def _keep(self, listed: Listed, name: str, body: bytes, url: str) -> None:
+        """A listed file saved in its folder under its name and made ready to read
+        (`prepare`)."""
+        figure = any(listed is x for x in self.figures)
+        folder = self.out / f"{self.pmid}.{'fig' if figure else 'supp'}"
+        path = save_as(folder, name, body)
+        prepare(self.out, str(path.relative_to(self.out)))
+        listed.url = url
 
-    def figures(self) -> None:
-        """The article's figures: the images of the PMC open access files that are no
-        supplementary file."""
-        figures: list[str] = []
-        taken = {x["url"] for x in self.report["supplements"] + self.report["over_limit"]}
-        for name, url in self.oa_files.items():
-            if is_image(Path(name)) and url not in taken and (r := self.get(url)).status == 200:
-                path = save(self.out / f"{self.pmid}.fig", name, r.body)
-                figures += prepare(self.out, str(path.relative_to(self.out)))
-        self.report["figures"] = figures
+    # The figures
+
+    def pmc_page_images(self) -> dict[str, str]:
+        """The images of the PMC article page of the article's PMCID, by their file names: the
+        figures of a PMC copy outside the open access files. The page is asked once."""
+        pmcid = self.report.get("source")
+        if pmcid not in self.pmcids:
+            return {}
+        if pmcid not in self.pmc_pages:
+            self.pmc_pages[pmcid] = self.get(f"{PMC_PAGE}/{pmcid}/")
+        page = self.pmc_pages[pmcid]
+        doc = _html(page.body) if page.status == 200 else None
+        found = [img.get("src") or "" for img in doc.iter("img")] if doc is not None else []
+        return {file_name(src): src for src in found if "/pmc/blobs/" in src}
+
+    def figure_routes(self) -> list[tuple[str, list[str]]]:
+        """The article's figures, its images (`images`), each with the URLs that may serve it:
+        an XML's, by its file name, from the PMC open access files, else from the PMC article
+        page; a page's, at the URL it gives. None for a PDF, whose figures are on its pages."""
+        article = self.out / self.report["file"]
+        if article.suffix == ".pdf":
+            return []
+        try:
+            shown = images(article)
+        except ParseError:
+            return []
+        if article.suffix != ".xml":
+            return [(file_name(src), [urljoin(self.report["url"], src)]) for src in shown]
+        found = [(file_name(src), _image_urls(file_name(src), self.oa_files)) for src in shown]
+        if any(not urls for _, urls in found):
+            page = self.pmc_page_images()
+            found = [(name, urls or _image_urls(name, page)) for name, urls in found]
+        return found
+
+    def get_figures(self) -> None:
+        """The figures listed and downloaded, but those whose files are in their folder
+        already; those that could not be had reported with every place tried."""
+        folder = self.out / f"{self.pmid}.fig"
+        here = [p.name for p in folder.iterdir()] if folder.is_dir() else []
+        taken = {safe_name(x.name) for x in self.supplements}
+        missing: list[dict[str, Any]] = []
+        for name, urls in self.figure_routes():
+            if safe_name(name) in taken:
+                continue
+            taken.add(safe_name(name))
+            listed = Listed(name, urls[0] if urls else None)
+            self.figures.append(listed)
+            if owned(safe_name(name), here):
+                continue
+            tried: list[dict[str, str]] = []
+            for url in urls:
+                r = self.get(url, LIMIT)
+                tried.append({"url": url, "outcome": _outcome(r)})
+                if r.status == 200 and not r.over_limit and not _is_html(r) and r.body:
+                    self._keep(listed, _saved_name(name, url, r.content_type), r.body, url)
+                    break
+            else:
+                missing.append({"name": name, "tried": tried})
+        self.report["missing_figures"] = missing
 
     # The report
 
@@ -816,6 +877,8 @@ class Fetch:
             report["line"] += ", supplementary files missing: " + ", ".join(missing)
         if over := list(dict.fromkeys(x["name"] for x in report["over_limit"])):
             report["line"] += f", supplementary files {_over_limit(None)}: " + ", ".join(over)
+        if figures := [x["name"] for x in report["missing_figures"]]:
+            report["line"] += ", figures missing: " + ", ".join(figures)
 
     def not_downloaded_why(self) -> str:
         """Why a free article was not downloaded: the first copy tried, outside the services
@@ -831,28 +894,6 @@ class Fetch:
         if copies:
             return f"a free copy at {copies[0]['url']} but no article there"
         return "free, but no copy to download"
-
-    # The manifest
-
-    def write_manifest(self) -> None:
-        """Every file converted, then the manifest of every file downloaded, written last, when
-        the article was downloaded: a manifest means the curation can start."""
-        report = self.report
-        article = self._entry(report)
-        supplements = [{"name": x["name"]} | self._entry(x) for x in report["supplements"]]
-        path = self.out / MANIFEST
-        tmp = path.with_suffix(".json.tmp")
-        manifest = {"article": article, "supplements": supplements, "figures": report["figures"]}
-        tmp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
-        tmp.replace(path)
-
-    def _entry(self, x: dict[str, Any]) -> dict[str, Any]:
-        """A file's entry of the manifest (`entry`), why it could not be converted moved to the
-        report."""
-        found = entry(self.out, x["file"])
-        if why := found.pop("not_converted", None):
-            x["not_converted"] = why
-        return found
 
     # The fetch
 
@@ -870,7 +911,6 @@ class Fetch:
 
     def run(self) -> dict[str, Any]:
         self.out.mkdir(parents=True, exist_ok=True)
-        (self.out / MANIFEST).unlink(missing_ok=True)
         self._identify()
         report = self.report
         report.update(doi=self.doi, free=self.free())
@@ -879,16 +919,33 @@ class Fetch:
         any(route() for route in self.article_routes())
         report["tried"] = self.tried
         if report["file"] is not None:
-            if "supplements_from" not in report and (page := self.html_page) is not None:
+            if self.listed is None and (page := self.html_page) is not None:
                 self._list(supplement_links(page.body, page.url), "the publisher's page")
-            report.setdefault("supplements", [])
             report["over_limit"] = []
-            missing = self.find(self.listed)
+            missing = self.find(self.listed or [])
             report["missing_supplements"] = [self._missing(item, tried) for item, tried in missing]
-            self.figures()
-            self.write_manifest()
+            self.get_figures()
+            self.filled = fill(self.out, self.pmid, self.supplements, self.figures)
+            report["not_converted"] = self.filled.not_converted
+            report["unlisted"] = self.filled.unlisted
         self.conclude()
         return report
+
+
+def _image_urls(name: str, files: dict[str, str]) -> list[str]:
+    """The URLs of the files that may be an image the article names: the file of that name,
+    then those of its name with another image type (`f1.webp` for `f1.jpg` or `f1`), the most
+    common types first."""
+    stem = Path(name).stem if Path(name).suffix.lower() in IMAGES else name
+    same = [
+        n
+        for n in files
+        if n == name or (n != name and Path(n).stem == stem and n[len(stem) :].lower() in IMAGES)
+    ]
+    order = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".tif", ".tiff"]
+    rank = {s: i for i, s in enumerate(order)}
+    same.sort(key=lambda n: (n != name, rank.get(Path(n).suffix.lower(), len(order))))
+    return [files[n] for n in same]
 
 
 def fetch(out: Path, pmid: int, get: Get = http_get) -> dict[str, Any]:
@@ -901,29 +958,35 @@ def report_lines(report: dict[str, Any]) -> list[str]:
     lines = [report["line"]]
     if report["file"] is None:
         lines += [f"  tried {t['url']} ({t['outcome']})" for t in report["tried"]]
-    elif why := report.get("not_converted"):
-        lines.append(f"  {report['file']}: not converted, {why}")
-    for x in report.get("supplements", []):
-        if why := x.get("not_converted"):
-            lines.append(f"  {x['name']}: not converted, {why}")
+    for file, why in report.get("not_converted", []):
+        lines.append(f"  {file}: not converted, {why}")
     for x in report.get("missing_supplements", []):
         places = "; ".join(f"{t['url']} ({t['outcome']})" for t in x["tried"])
         lines.append(f"  {x['name']}: missing, tried {places or 'nothing: no route holds it'}")
     for x in report.get("over_limit", []):
         lines.append(f"  {x['name']}: {_over_limit(x['size'])}, not downloaded, {x['url']}")
+    for x in report.get("missing_figures", []):
+        places = "; ".join(f"{t['url']} ({t['outcome']})" for t in x["tried"])
+        lines.append(f"  {x['name']}: figure missing, tried {places or 'nothing: no URL for it'}")
+    for file in report.get("unlisted", []):
+        lines.append(f"  {file}: belongs to no listed file")
     return lines
 
 
-def download(out: Path, url: str, get: Get = http_get) -> list[str]:
-    """The file at a URL saved in `out`, made ready to read and converted (`entries`); returns
-    one line per file: its entry, as in the manifest (paths starting with `out`), or why it could
-    not be had or converted."""
+def download(out: Path, url: str, get: Get = http_get, name: str | None = None) -> list[str]:
+    """The file at a URL saved in `out`, under the name given (with the extension of its type
+    when it has none), replacing a file of that name, else under the name its URL gives, made
+    ready to read and converted (`entries`); returns one line per file: its entry, as in the
+    manifest (paths starting with `out`), or why it could not be had or converted."""
     r = get(url)
     if r.status != 200:
         return [_outcome(r)]
-    name = _typed(_url_name(r.url or url) or "file", r.content_type)
+    if name:
+        path = save_as(out, _saved_name(name, r.url or url, r.content_type), r.body)
+    else:
+        path = save(out, typed(file_name(r.url or url) or "file", r.content_type), r.body)
     lines: list[str] = []
-    for found in entries(Path(), str(save(out, name, r.body))):
+    for found in entries(Path(), str(path)):
         if why := found.pop("not_converted", None):
             lines.append(f"{found['file']}: not converted, {why}")
         else:

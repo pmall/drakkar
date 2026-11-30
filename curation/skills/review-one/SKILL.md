@@ -12,7 +12,7 @@ You review the curation of one publication for the database of virus–human pro
 The message gives the publication's directory, `dir`, and its `pmid`. No need to `cd`: you start in the repository root, where the scripts run by their path, and each path is written from `<dir>`, as in `<dir>/manifest.json`.
 
 - `<dir>/manifest.json`: the files of the full text, their paths relative to `<dir>`: the `article`, the `supplements`, each under the `name` the article gives it, and `figures`. Each file has its original, `file`, and, when it could be converted, its text, `text`, of `bytes` in size; a spreadsheet has `sheets` instead, each with its `sheet` name, `text` and `bytes`.
-- `<dir>/curation.txt`: the publication note. Its first word is the state: `CURATED`, or `SELECTED` when a relevant file could not be had. The rest explains the curator's choices for the publication: the pairs not kept and why, the files downloaded or not.
+- `<dir>/curation.txt`: the publication note. It explains the curator's choices for the publication: the pairs not kept and why.
 - `<dir>/descriptions.jsonl`: one description per line. `method` is the PSI-MI ID of the method that detected the binding. `accession1` is the human interactor, always its whole protein. `accession2` is the viral interactor, a mature protein when it has `start2` and `stop2`, its coordinates on that entry. `name2` is the viral protein's generic name. `mappings1` and `mappings2` are the sequences of the human and of the viral side that the experiment shows are enough for the binding, their extra end residues (a tag, a linker) in lowercase. `note` explains the curator's choices for that description.
 
 Read the article's text and the note whole, whatever their size, then the descriptions. Read any other file only where a description or the note points to it, or where the article shows something the descriptions may have missed. Over 50 kB, the descriptions and any other file are never read whole: take what you need with `grep`. Read a figure, an image or a PDF page only when you need what it shows.
@@ -62,7 +62,6 @@ Each description against the experiment it names. What is wrong:
 - The viral interactor is the whole protein where the experiment tested a mature protein cleaved from it, or the reverse.
 - A mapping comes from a construct that lost the binding, or is a region the authors conclude rather than test.
 - A mapping is on the wrong side: the human sequences in `mappings1`, the viral ones in `mappings2`.
-- The state is `CURATED` while a file the curation needed is missing.
 
 ## What is not wrong
 

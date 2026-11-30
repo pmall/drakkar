@@ -1,5 +1,6 @@
 """Convert full texts and supplementary files to the texts a curation reads, short in tokens:
-`entries`, run by `curation/scripts/parse.py`, which describes it, and by `fetch.py`.
+`entries` and `fill`, run by `curation/scripts/parse.py`, which describes them, and by
+`fetch.py`.
 
 Each file is converted by its type, to texts written beside it and named by their format. No
 network.
@@ -16,9 +17,10 @@ network.
   (`ul`, `ol`, `li`), tables (`table`, `tr`, `th`, `td`, with their `rowspan` and `colspan`, a
   table in a cell kept in it), figures (`figure`, `img` with its `src`, `figcaption`), labels in
   bold (`b`), `sup`, `sub`, `br`. Each block is on its own line, and so is each row of a table
-  and each item of a list. An image is its file when the publication directory holds it (a PMC
-  figure in `<stem>.fig/` beside the XML, where `fetch` saves them; a Word document's
-  image beside it, where `prepare` saves them), else the name, URL or path the file gives.
+  and each item of a list. An image is its file when the publication directory holds it (an
+  article's figure in `<pmid>.fig/` beside the article, under the name the article gives it,
+  where `fetch` saves them; a Word document's image beside it, where `prepare` saves them), else
+  the name, URL or path the file gives.
 - Plain text, `<file>.txt`: a PDF's text page by page (`--- page N ---`), line by line in the
   order pymupdf reads it, nothing moved; a line read right after another at the same height
   continues it after a tab, so a table's row the PDF writes cell after cell is one line, while a
@@ -32,16 +34,22 @@ network.
   one, among comma, semicolon and tab, that gives the most rows the same number of fields); a file
   whose encoding is not found is refused.
 
-Each file is first made ready to read (`prepare`): an archive (zip, RAR, 7z, tar, gzip) replaced
-by its files, saved beside it (its videos left out, an archive in it unpacked), a TIFF or a BMP
-image replaced by its PNG, a document's images saved beside it.
+Each file is first made ready to read (`prepare`), each file made from it named after it: an
+archive (zip, RAR, 7z, tar, gzip) replaced by its files, `<archive>.<file>` (its videos left out,
+an archive in it unpacked), a TIFF or a BMP image replaced by its PNG, `<image>.png`, a document's
+images saved beside it, `<document>.<image>`.
+
+The manifest of a publication directory, `manifest.json`, is written by `fill`, which describes
+it: the article's list of files, each with what the directory holds of it.
 """
 
 import bisect
 import csv
 import gzip
 import io
+import json
 import lzma
+import mimetypes
 import re
 import struct
 import sys
@@ -50,10 +58,11 @@ import zipfile
 import zlib
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal, cast
+from urllib.parse import unquote, urlparse
 
 import charset_normalizer
 import olefile
@@ -359,21 +368,22 @@ def _jats(
             yield _fill(etree.Element("p"), child)
 
 
-def _figure_files(path: Path) -> Callable[[str], str]:
-    """The image of a figure the XML names: its file in `<stem>.fig/` beside the XML, where
-    `fetch` saves the PMC figures (a TIFF as PNG: found by its name without
-    extension), as a path from the XML's directory; else the name the XML gives."""
-    folder = path.with_name(f"{path.stem}.fig")
-    files = {p.stem: f"{folder.name}/{p.name}" for p in folder.iterdir()} if folder.is_dir() else {}
+def local_images(path: Path) -> Callable[[str], str]:
+    """The image an article names (an XML's file name, a page's URL): its file in the
+    article's figures folder, `<pmid>.fig/` beside it, saved under the name the image is listed
+    by (`file_name`), as a path from the article's directory; else the name or URL the article
+    gives."""
+    folder = path.with_name(f"{path.name.split('.')[0]}.fig")
+    files = sorted(p.name for p in folder.iterdir() if is_image(p)) if folder.is_dir() else []
 
-    def src(href: str) -> str:
-        name = Path(href).name
-        return files.get(Path(name).stem if Path(name).suffix.lower() in IMAGES else name, href)
+    def src(given: str) -> str:
+        found = owned(safe_name(file_name(given)), files)
+        return f"{folder.name}/{found[0]}" if found else given
 
     return src
 
 
-def jats(path: Path) -> str:
+def jats(path: Path, src: Callable[[str], str] | None = None) -> str:
     try:
         root = etree.parse(path, etree.XMLParser(resolve_entities=False, no_network=True))
     except etree.XMLSyntaxError as e:
@@ -383,7 +393,7 @@ def jats(path: Path) -> str:
         article = article.find(".//{*}article")
         if article is None:
             raise ParseError("XML without an article")
-    src = _figure_files(path)
+    src = src or local_images(path)
     blocks: list[_Element] = []
     title = article.find("{*}front/{*}article-meta/{*}title-group/{*}article-title")
     if title is not None:
@@ -409,13 +419,15 @@ def class_names(el: _Element) -> set[str]:
     return set((el.get("class") or "").split())
 
 
-def _pmc_page(children: Iterable[_Element], level: int) -> Iterator[_Element]:
+def _pmc_page(
+    children: Iterable[_Element], level: int, src: Callable[[str], str]
+) -> Iterator[_Element]:
     """The blocks of a PMC article page, its XML rendered as HTML: sections and their titles,
     paragraphs, lists, figures with their images and captions, tables, supplementary
     materials."""
     for child in children:
         tag, classes = tag_name(child), class_names(child)
-        images = [src for img in child.iter("img") if (src := img.get("src"))]
+        images = [src(s) for img in child.iter("img") if (s := img.get("src"))]
         if tag == "section":
             if classes & PMC_PAGE_DROPPED or (child.get("id") or "").startswith("notes"):
                 continue
@@ -447,7 +459,7 @@ def _pmc_page(children: Iterable[_Element], level: int) -> Iterator[_Element]:
                 title = next((h for h in child if tag_name(h) in ("h2", "h3", "h4", "h5")), None)
                 if title is not None and _text(title):
                     yield _fill(etree.Element(f"h{min(level, 6)}"), title)
-                yield from _pmc_page(child, level + 1)
+                yield from _pmc_page(child, level + 1, src)
         elif tag == "figure":
             head = next((h for h in child if tag_name(h) in ("h3", "h4")), None)
             caption = _labelled("figcaption", _text(head) if head is not None else "Figure.")
@@ -464,15 +476,15 @@ def _pmc_page(children: Iterable[_Element], level: int) -> Iterator[_Element]:
         elif tag in ("div", "dl") and any(
             tag_name(c) in ("p", "section", "figure", "table", "ul", "ol", "div") for c in child
         ):
-            yield from _pmc_page(child, level)
+            yield from _pmc_page(child, level, src)
         elif _text(child):
             yield _fill(etree.Element("p"), child)
 
 
-def pmc_page(doc: _Element, body: _Element) -> str:
+def pmc_page(doc: _Element, body: _Element, src: Callable[[str], str]) -> str:
     title = next(doc.iter("h1"), None)
     blocks = [_fill(etree.Element("h1"), title)] if title is not None else []
-    blocks.extend(_pmc_page(body, 2))
+    blocks.extend(_pmc_page(body, 2, src))
     return html_text(blocks)
 
 
@@ -509,15 +521,16 @@ def _clean_into(parent: _Element, el: _Element) -> _Element:
     return parent
 
 
-def html(path: Path) -> str:
+def html(path: Path, src: Callable[[str], str] | None = None) -> str:
     """A PMC article page by its structure, as its XML; any other page by its main text, as
     trafilatura finds it, with its tables and its images."""
+    src = src or local_images(path)
     raw = path.read_bytes()
     if b"main-article-body" in raw:
         doc = etree.fromstring(raw, etree.HTMLParser())
         for body in doc.iter("section"):
             if "main-article-body" in class_names(body):
-                return pmc_page(doc, body)
+                return pmc_page(doc, body, src)
     found = trafilatura.extract(
         raw,  # bytes: trafilatura finds the page's charset
         output_format="html",
@@ -531,7 +544,26 @@ def html(path: Path) -> str:
     body = etree.fromstring(found, etree.HTMLParser()).find("body") if found else None
     if body is None or not _all_text(body).strip():
         raise ParseError("no main text in the HTML page")
-    return html_text(block for child in body for block in _cleaned(child))
+    blocks = [block for child in body for block in _cleaned(child)]
+    for block in blocks:
+        for img in block.iter("img"):
+            if given := img.get("src"):
+                img.set("src", src(given))
+    return html_text(blocks)
+
+
+def images(path: Path) -> list[str]:
+    """The images an XML or HTML article shows, in its order, as it names them (an XML's file
+    name, a page's URL as written): its figures, and its tables given as images."""
+
+    def as_given(given: str) -> str:
+        return given
+
+    converter = jats if path.suffix.lower() in (".xml", ".nxml") else html
+    text = _read(lambda p: converter(p, as_given), path)
+    doc = etree.fromstring(f"<div>{text}</div>", etree.HTMLParser())
+    found = [img.get("src") or "" for img in doc.iter("img")]
+    return list(dict.fromkeys(src for src in found if src and not src.startswith("data:")))
 
 
 # PDF
@@ -761,17 +793,14 @@ def _style_levels(styles: _Element | None) -> tuple[dict[str, int], dict[str, in
 
 def _image_files(path: Path, rels: _Element | None) -> dict[str, list[str]]:
     """The files of each image of a Word document, by its relationship: beside the document, as
-    `prepare` saves them (`<file>.<image>`, a TIFF as PNG, several for several frames), else its
-    path in the document."""
-    beside: dict[str, list[str]] = {}
-    for file in sorted(path.parent.iterdir()):
-        if file.name.startswith(f"{path.name}."):
-            beside.setdefault(re.sub(r"-\d+$", "", file.stem), []).append(file.name)
+    `prepare` saves them (`<file>.<image>`, a TIFF as its PNG, several for several frames), else
+    its path in the document."""
+    beside = sorted(p.name for p in path.parent.iterdir() if is_image(p))
     images: dict[str, list[str]] = {}
     for rel in _all(rels, "Relationship"):
         target = rel.get("Target") or ""
         if target and rel.get("TargetMode") != "External":
-            saved = beside.get(Path(f"{path.name}.{Path(target).name}").stem)
+            saved = owned(safe_name(f"{path.name}.{Path(target).name}"), beside)
             images[rel.get("Id") or ""] = saved or [f"word/{target}"]
     return images
 
@@ -1223,11 +1252,63 @@ VIDEOS = {".mp4", ".mov", ".avi", ".wmv", ".mpg", ".mpeg", ".m4v", ".webm"}
 IMAGES = {".tif", ".tiff", ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".eps", ".svg", ".webp"}
 # Images the Read tool cannot open, saved as PNG.
 TO_PNG = {".tif", ".tiff", ".bmp"}
+# The types of the files an article lists, beside its images and videos.
+SUFFIXES = {
+    ".xlsx",
+    ".xls",
+    ".xlsm",
+    ".csv",
+    ".tsv",
+    ".txt",
+    ".docx",
+    ".doc",
+    ".pptx",
+    ".ppt",
+    ".pdf",
+    ".zip",
+    ".rar",
+    ".7z",
+    ".tar",
+    ".tgz",
+    ".gz",
+    ".bz2",
+    ".xz",
+}
 
 
-def _safe_name(name: str, taken: set[str]) -> str:
-    """A file name with no path and no odd character, unique in the directory."""
-    name = re.sub(r"[^\w.-]", "_", name).lstrip(".") or "file"
+def extension(name: str) -> str:
+    """The extension of a file name when it names a file type: not `.s004` in PLOS's
+    `journal.ppat.1002331.s004`."""
+    suffix = Path(name).suffix.lower()
+    known = SUFFIXES | VIDEOS | IMAGES
+    return suffix if suffix in known or mimetypes.guess_type(f"x{suffix}")[0] else ""
+
+
+def file_name(url: str) -> str:
+    """The file a URL or a path names: the last part of its path, or of its query when the path
+    names no file (PLOS: `article/file?id=10.1371/journal.ppat.1002331.s004`)."""
+    parsed = urlparse(url)
+    name = Path(unquote(parsed.path)).name
+    if not extension(name) and parsed.query:
+        name = re.split(r"[=/]", unquote(parsed.query))[-1]
+    return name
+
+
+def typed(name: str, content_type: str) -> str:
+    """A file name with the extension of its type, from the response when the name gives none."""
+    if Path(name).suffix.lower() not in SUFFIXES | IMAGES:
+        name += mimetypes.guess_extension(content_type) or ""
+    return name
+
+
+def safe_name(name: str) -> str:
+    """A file name with no path and no odd character."""
+    return re.sub(r"[^\w.-]", "_", Path(name).name).lstrip(".") or "file"
+
+
+def _unique_name(name: str, taken: set[str]) -> str:
+    """A safe file name, unique in the directory."""
+    name = safe_name(name)
     stem, suffix, n = Path(name).stem, Path(name).suffix, 1
     while name in taken:
         n += 1
@@ -1239,9 +1320,24 @@ def _safe_name(name: str, taken: set[str]) -> str:
 def save(folder: Path, name: str, body: bytes) -> Path:
     """A file saved in the folder under a name no other file there has."""
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / _safe_name(name, {p.name for p in folder.iterdir()})
+    path = folder / _unique_name(name, {p.name for p in folder.iterdir()})
     path.write_bytes(body)
     return path
+
+
+def save_as(folder: Path, name: str, body: bytes) -> Path:
+    """A file saved in the folder under its name, made safe, replacing a file of that name."""
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / safe_name(name)
+    path.write_bytes(body)
+    return path
+
+
+def owned(name: str, files: Iterable[str]) -> list[str]:
+    """The files that belong to the file named `name`: itself, with a type's extension added
+    (`journal.ppat.1002331.s004.doc`), and the files made from it, named after it
+    (`<name>.<file>`: an archive's files, a document's images, an image's PNG, its texts)."""
+    return [f for f in files if f == name or f.startswith(f"{name}.")]
 
 
 def is_image(path: Path) -> bool:
@@ -1254,8 +1350,8 @@ def is_video(name: str) -> bool:
 
 
 def as_png(name: str, body: bytes) -> list[tuple[str, bytes]]:
-    """A TIFF or a BMP image as PNG, in RGB (a TIFF can be CMYK), one file per image it holds
-    (`<name>-<n>.png` when several); none when it cannot be opened."""
+    """A TIFF or a BMP image as PNG, in RGB (a TIFF can be CMYK), one file per image it holds,
+    `<name>.png` (`<name>.<n>.png` when several); none when it cannot be opened."""
     try:
         document = pymupdf.open(stream=body)
     except pymupdf.FileDataError:
@@ -1271,10 +1367,9 @@ def as_png(name: str, body: bytes) -> list[tuple[str, bytes]]:
         cast(bytes, pymupdf.Pixmap(pymupdf.csRGB, pymupdf.Pixmap(b["image"])).tobytes("png"))
         for b in blocks
     ]
-    stem = Path(name).stem
     if len(images) > 1:
-        return [(f"{stem}-{n}.png", image) for n, image in enumerate(images, 1)]
-    return [(f"{stem}.png", image) for image in images]
+        return [(f"{name}.{n}.png", image) for n, image in enumerate(images, 1)]
+    return [(f"{name}.png", image) for image in images]
 
 
 Files = Iterator[tuple[str, bytes]]
@@ -1364,20 +1459,24 @@ def archive_files(path: Path) -> list[tuple[str, bytes]] | None:
 
 
 def prepare(base: Path, file: str) -> list[str]:
-    """A downloaded file, at a path relative to `base`, made ready to read: an archive replaced
-    by its files (`archive_files`), saved beside it and each made ready likewise (an archive in
-    an archive unpacked), kept as it is when it cannot be read or holds no file; a TIFF or a BMP
-    image replaced by its PNG (`as_png`), kept as it is when it cannot be opened; a document that
-    is a zip archive (`DOCUMENT_MEDIA`) kept, each image it holds but its videos saved beside it,
-    `<file>.<image>`, and made ready likewise. Returns the files to list, paths relative to
-    `base`: an archive's files, or the file, or its PNG, then a document's images."""
+    """A downloaded file, at a path relative to `base`, made ready to read, each file made from
+    it named after it, `<file>.<name>`, so that its folder says where each file comes from: an
+    archive replaced by its files (`archive_files`), `<archive>.<file>`, each made ready likewise
+    (an archive in an archive unpacked), kept as it is when it cannot be read or holds no file; a
+    TIFF or a BMP image replaced by its PNG (`as_png`), kept as it is when it cannot be opened; a
+    document that is a zip archive (`DOCUMENT_MEDIA`) kept, each image it holds but its videos
+    saved beside it, `<document>.<image>`, unless already there, and made ready likewise. Run
+    again on a file already made ready, it changes nothing. Returns the files to list, paths
+    relative to `base`: an archive's files, or the file, or its PNG, then a document's images."""
     path = base / file
     suffix = path.suffix.lower()
     if (files := archive_files(path)) is not None:
         path.unlink()
         ready: list[str] = []
+        taken = {p.name for p in path.parent.iterdir()}
         for name, body in files:
-            saved = save(path.parent, name, body)
+            saved = path.parent / _unique_name(f"{path.name}.{name}", taken)
+            saved.write_bytes(body)
             ready += prepare(base, str(Path(file).with_name(saved.name)))
         return ready
     if suffix in TO_PNG:
@@ -1385,7 +1484,7 @@ def prepare(base: Path, file: str) -> list[str]:
         if not images:
             return [file]
         path.unlink()
-        return [str(Path(file).with_name(save(path.parent, n, c).name)) for n, c in images]
+        return [str(Path(file).with_name(save_as(path.parent, n, c).name)) for n, c in images]
     ready = [file]
     if suffix not in DOCUMENT_MEDIA:
         return ready
@@ -1394,12 +1493,17 @@ def prepare(base: Path, file: str) -> list[str]:
     except zipfile.BadZipFile:
         return ready
     with document:
+        here = [p.name for p in path.parent.iterdir()]
         for info in document.infolist():
-            image = Path(info.filename).name
+            image = safe_name(f"{path.name}.{Path(info.filename).name}")
             media = info.filename.startswith(DOCUMENT_MEDIA[suffix]) and not info.is_dir()
-            if media and not is_video(image):
-                saved = save(path.parent, f"{path.name}.{image}", document.read(info))
-                ready += prepare(base, str(Path(file).with_name(saved.name)))
+            if not media or is_video(image):
+                continue
+            if found := owned(image, here):  # already saved, perhaps as its PNG
+                ready += [str(Path(file).with_name(f)) for f in found if is_image(Path(f))]
+                continue
+            saved = save_as(path.parent, image, document.read(info))
+            ready += prepare(base, str(Path(file).with_name(saved.name)))
     return ready
 
 
@@ -1505,12 +1609,15 @@ def _write(path: Path, text: str) -> int:
     return len(data)
 
 
-def convert(base: Path, file: str) -> dict[str, Any]:
-    """A file, at a path relative to `base`, converted to its texts, written beside it; returns
-    its entry of the manifest, paths relative to `base`: `file`, then `text` and `bytes`, or for
-    a spreadsheet `sheets`, each with `sheet` (its name), `text` and `bytes`. CSV, TSV and plain
-    text are their own text, rewritten in UTF-8 without invisible characters, a CSV's or TSV's
-    rows padded, when they were not. A file that cannot be converted writes nothing."""
+def convert(base: Path, file: str, stem: str | None = None) -> dict[str, Any]:
+    """A file, at a path relative to `base`, converted to its texts, written beside it, named
+    after `stem` (by default the file: `<file>.html`, `<file>.txt`, `<file>.<n>.tsv`) and
+    their format; returns its entry of the manifest, paths relative to `base`: `file`, then
+    `text` and `bytes`, or for a spreadsheet `sheets`, each with `sheet` (its name), `text` and
+    `bytes`. CSV, TSV and plain text are their own text, rewritten in UTF-8 without invisible
+    characters, a CSV's or TSV's rows padded, when they were not. A file that cannot be
+    converted writes nothing."""
+    stem = stem or file
     path = base / file
     suffix = path.suffix.lower()
     if not path.is_file():
@@ -1524,22 +1631,22 @@ def convert(base: Path, file: str) -> dict[str, Any]:
     if suffix in SPREADSHEETS:
         found: list[dict[str, Any]] = []
         for n, (name, rows) in enumerate(sheets(path), 1):
-            text = f"{file}.{n}.tsv"
+            text = f"{stem}.{n}.tsv"
             found.append({"sheet": name, "text": text, "bytes": _write(base / text, rows)})
         return {"file": file, "sheets": found}
     content = parse(path)
-    text = file + CONVERTERS[suffix][1]
+    text = stem + CONVERTERS[suffix][1]
     return {"file": file, "text": text, "bytes": _write(base / text, content)}
 
 
-def entry(base: Path, file: str) -> dict[str, Any]:
+def entry(base: Path, file: str, stem: str | None = None) -> dict[str, Any]:
     """A file's entry of the manifest, at a path relative to `base`: its texts (`convert`); an
     image, or a file that cannot be converted, its `file` alone, why in `not_converted`, which
     the manifest leaves out."""
     if is_image(Path(file)):
         return {"file": file}
     try:
-        return convert(base, file)
+        return convert(base, file, stem)
     except ParseError as e:
         return {"file": file, "not_converted": str(e)}
 
@@ -1550,3 +1657,157 @@ def entries(base: Path, file: str) -> list[dict[str, Any]]:
     if not (base / file).is_file():
         raise ParseError("no such file")
     return [entry(base, ready) for ready in prepare(base, file)]
+
+
+# The manifest
+
+MANIFEST = "manifest.json"
+# The judgment on a listed file not downloaded, saved beside where the file would be:
+# `<name>.not-needed.txt`, one line saying why.
+NOT_NEEDED = ".not-needed.txt"
+# The folders of the files an article lists, `<pmid>.<folder>/`, by their key in the manifest.
+FOLDERS = {"supplements": "supp", "figures": "fig"}
+
+
+@dataclass
+class Listed:
+    """A file the article lists: the name the article gives it, the URL it comes from when
+    known, its size when announced."""
+
+    name: str
+    url: str | None = None
+    size: int | None = None
+
+
+@dataclass
+class Filled:
+    """What a publication directory lacks once its manifest is filled: the article, the listed
+    files neither in their folder nor judged not needed, the files that could not be converted
+    (with why), and the files of the folders that belong to no listed file."""
+
+    article: bool = False
+    missing: list[Listed] = field(default_factory=lambda: list[Listed]())
+    not_converted: list[tuple[str, str]] = field(default_factory=lambda: list[tuple[str, str]]())
+    unlisted: list[str] = field(default_factory=lambda: list[str]())
+
+    @property
+    def complete(self) -> bool:
+        return self.article and not self.missing
+
+
+def article_file(base: Path, pmid: int) -> str | None:
+    """The article in a publication directory: the original of an XML or HTML article,
+    `<pmid>.orig.xml` or `<pmid>.orig.html`, or a PDF article, `<pmid>.pdf`."""
+    for name in (f"{pmid}.orig.xml", f"{pmid}.orig.html", f"{pmid}.pdf"):
+        if (base / name).is_file():
+            return name
+    return None
+
+
+def _is_text(name: str, files: Collection[str]) -> bool:
+    """Whether a file is the text of another file of the folder (`convert`)."""
+    for text in (".html", ".txt"):
+        original = name.removesuffix(text)
+        if original != name and original in files:
+            found = CONVERTERS.get(Path(original).suffix.lower())
+            if found and found[1] == text:
+                return True
+    sheet = re.fullmatch(r"(.+)\.\d+\.tsv", name)
+    return bool(sheet and sheet[1] in files and Path(sheet[1]).suffix.lower() in SPREADSHEETS)
+
+
+def originals(folder: Path) -> list[str]:
+    """The files of a folder, in name order, but the texts of other files and the judgments on
+    files not downloaded."""
+    files = {p.name for p in folder.iterdir() if p.is_file()} if folder.is_dir() else set[str]()
+    return sorted(f for f in files if not f.endswith(NOT_NEEDED) and not _is_text(f, files))
+
+
+def _converted(base: Path, done: dict[str, Any]) -> bool:
+    """Whether a file's entry of an earlier manifest still holds: an image's, or one with texts,
+    all there (a file not converted is tried again)."""
+    if is_image(Path(done["file"])):
+        return True
+    texts = [t for t in [done.get("text")] + [s["text"] for s in done.get("sheets", [])] if t]
+    return bool(texts) and all((base / t).is_file() for t in texts)
+
+
+def fill(
+    base: Path,
+    pmid: int,
+    supplements: list[Listed] | None = None,
+    figures: list[Listed] | None = None,
+) -> Filled:
+    """The manifest, `manifest.json`, written from the article's list of files and what the
+    publication directory `base` holds; returns what it lacks.
+
+    The list is the one given, else the manifest's, else, with no manifest, the files of the
+    folders, each its own listed file. Each file of the folders is first made ready to read
+    (`prepare`), then each listed file's files, those named after it (`owned`), are converted,
+    but those converted already, the earlier entry kept; the article is converted every time, so
+    that its images are its figures' files once they are there.
+
+    The manifest: `article`, the article's text, `text` and `bytes` (`<pmid>.html` for an XML or
+    HTML article, whose original is not given; a PDF article's `file`, `<pmid>.pdf`, then its
+    text, `<pmid>.txt`), null when there is none; `supplements` and `figures`, the files the
+    article lists in its order, in `<pmid>.supp/` and `<pmid>.fig/`, each with its `name`, its
+    `url` when known and its `size` when announced, then `files`, the entry of each file it
+    gives (`entry`; empty when it is missing), or, not downloaded, `not_downloaded`, the
+    judgment saved beside it, `<name>.not-needed.txt`."""
+    path = base / MANIFEST
+    old = cast(dict[str, Any], json.loads(path.read_text())) if path.is_file() else None
+    given = {"supplements": supplements, "figures": figures}
+    filled = Filled()
+    manifest: dict[str, Any] = {"article": None}
+    for key, folder_name in FOLDERS.items():
+        folder = base / f"{pmid}.{folder_name}"
+        listed = given[key]
+        if listed is None and old is not None:
+            listed = [Listed(x["name"], x.get("url"), x.get("size")) for x in old.get(key, [])]
+        elif listed is None:
+            listed = [Listed(f) for f in originals(folder)]
+        earlier = {f["file"]: f for x in (old or {}).get(key, []) for f in x.get("files", [])}
+        for f in originals(folder):
+            prepare(base, f"{folder.name}/{f}")
+        names = {safe_name(x.name) for x in listed}
+        owners: dict[str, list[str]] = {name: [] for name in names}
+        for f in originals(folder):
+            if owner := max((n for n in names if owned(n, [f])), key=len, default=None):
+                owners[owner].append(f)
+            else:
+                filled.unlisted.append(f"{folder.name}/{f}")
+        manifest[key] = []
+        for x in listed:
+            name = safe_name(x.name)
+            found: dict[str, Any] = {"name": x.name}
+            found |= {k: v for k, v in (("url", x.url), ("size", x.size)) if v is not None}
+            judgment = folder / f"{name}{NOT_NEEDED}"
+            if not owners[name] and judgment.is_file():
+                found["not_downloaded"] = one_line(judgment.read_text())
+            else:
+                files: list[dict[str, Any]] = []
+                for f in owners[name]:
+                    file = f"{folder.name}/{f}"
+                    done = earlier.get(file)
+                    if done is None or not _converted(base, done):
+                        done = entry(base, file)
+                        if why := done.pop("not_converted", None):
+                            filled.not_converted.append((file, why))
+                    files.append(done)
+                found["files"] = files
+                if not files:
+                    filled.missing.append(x)
+            manifest[key].append(found)
+    if file := article_file(base, pmid):
+        found = entry(base, file, str(pmid))
+        if why := found.pop("not_converted", None):
+            filled.not_converted.append((file, why))
+        elif file != f"{pmid}.pdf":
+            del found["file"]  # the original, the archive: the curation reads its text
+        manifest["article"] = found
+        filled.article = True
+    manifest = {"article": manifest["article"], **{k: manifest[k] for k in FOLDERS}}
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    tmp.replace(path)
+    return filled

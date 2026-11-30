@@ -30,15 +30,11 @@ Read only what the curation needs, each file once, noting what you need as you g
 
 Curate from the full text with its supplementary files. Take what the authors present, with the thresholds they apply; never guess or recompute a threshold, from the methods or otherwise.
 
-`<dir>/manifest.json` lists the files downloaded, their paths relative to `<dir>`: the `article`, the `supplements`, each under the `name` the article gives it, and `figures`, the article's images from PMC's open access files (empty for an article had elsewhere, figures or not). Each file has its original, `file`, and, when it could be converted, its text, `text`, of `bytes` in size; a spreadsheet has instead `sheets`, one per sheet in workbook order, each with its `sheet` name, `text` and `bytes`. The files an archive held, and the images a Word document, a workbook or a presentation holds, are listed under its `name`.
+`<dir>/manifest.json` lists the files downloaded, their paths relative to `<dir>`: the `article`, the `supplements`, each under the `name` the article gives it, and `figures`, the article's images. Each file has its original, `file`, and, when it could be converted, its text, `text`, of `bytes` in size; a spreadsheet has instead `sheets`, one per sheet in workbook order, each with its `sheet` name, `text` and `bytes`. The files an archive held, and the images a Word document, a workbook or a presentation holds, are listed under its `name`.
 
 Read the article's text whole, whatever its size: it is the evidence. Check the size of any other text first: its `bytes`, or `wc -c` without it. Over 50 kB, never read it whole: look at its structure (`head`, the line count, the column names), then take the rows you need with `grep`, `awk` or `cut`.
 
-Open an original only where its text falls short: a file without text, a table that came out badly (at that table), a figure you need. Read an image (a figure, a table given as an image) only when you need what it shows, never by default, and whole, whatever its size. Read a PDF by its pages: a page shows its figures. A figure of an XML or HTML article that `figures` lacks: download it with `./curation/scripts/download.py`, from its URL in the original.
-
-A supplementary file is relevant when it can hold interactions. Irrelevant ones, for instance: a video, a reporting summary, a peer review file, a checklist, a figure of non-interaction data, a file of raw source data whose values are already in a table that was read. A supplementary file you could not read (not fetched, held by no copy, or in a format you cannot read) is judged relevant or not by what the text, its caption or its name show: a table of hits, a figure of an interaction experiment, data the text cites for an interaction.
-
-A missing supplementary file is one the text cites and the manifest lacks. When a missing file is relevant and the text gives its URL, download it with `./curation/scripts/download.py` before writing. A file over 100 MB is always missing: it is not downloaded in advance, as it would most often be a waste of resources, and some are enormous. Download it only if you judge it needed for the curation.
+Open an original only where its text falls short: a file without text, a table that came out badly (at that table), a figure you need. Read an image (a figure, a table given as an image) only when you need what it shows, never by default, and whole, whatever its size. Read a PDF by its pages: a page shows its figures.
 
 ## Experiment
 
@@ -157,7 +153,7 @@ Download the other files an interactor, its coordinates or a mapping need (a seq
 
 - `uv run ./curation/scripts/genbank.py search <query>... [--limit <n>]`: the GenBank and RefSeq protein records of each query (NCBI search syntax), or the proteins a genome's accession codes for; for a strain UniProt lacks; `--limit` as in the database scripts.
 - `uv run ./curation/scripts/genbank.py seq <accession>[:<start>-<stop>]...`: the sequence of each protein record, or its stretch, 1-based, inclusive.
-- `uv run ./curation/scripts/download.py <dir>/work <url>...`: the file at each URL, converted to text, for supplementary files and supplier pages.
+- `uv run ./curation/scripts/download.py <dir>/work <url>...`: the file at each URL, converted to text, for datasets and supplier pages.
 
 `curl` for API records, one request at a time:
 
@@ -189,9 +185,9 @@ Example line:
 {"pmid": 35939498, "method": "MI:0007", "accession1": "Q13501", "accession2": "P29990", "start2": null, "stop2": null, "name2": "C", "mappings1": [], "mappings2": ["mSTNPK", "mDREMA"], "note": "..."}
 ```
 
-`curation.txt` is the publication note. Its first word is the state: `CURATED`, or `SELECTED` when a relevant file could not be had; without that file, go on curating.
+`curation.txt` is the publication note. Its first word is the state: `CURATED` if the curation is complete, or `SELECTED` if you cannot complete it. In that case, curate as much as you can and explain in the note what prevents completing it.
 
-The notes serve only to explain your choices later, to an external reviewer or in a report on the batch. The values taken at a `best-effort` tier go in the description notes. The supplementary files downloaded or not obtained go in the publication note.
+The notes serve only to explain your choices later, to an external reviewer or in a report on the batch. The values taken at a `best-effort` tier go in the description notes.
 
 Write each file under a temporary name in `<dir>/work/` with a quoted heredoc, which writes the text exactly as typed (`cat > <dir>/work/descriptions.tmp <<'EOF'`, the lines, then `EOF`). Once complete, rename each file to its place at the root of `<dir>`: a file that exists is whole.
 

@@ -12,7 +12,7 @@ You review a curated batch: each publication is reviewed by a `reviewer` agent, 
 
 - `<batch>`: the batch directory the prompt names, in `<datadir>/curation/`, written as its absolute path (`realpath`), so that the `dir` each reviewer is sent is right from any directory. Its publications are those of `<batch>/pmids.txt` whose directory `<batch>/<pmid>/` holds `descriptions.jsonl` and `curation.txt`; the others are not reviewed.
 - `<batch>/<pmid>/descriptions.jsonl`: the publication's curation, whole: one description per line, `{"pmid", "method", "accession1", "accession2", "start2", "stop2", "name2", "mappings1", "mappings2", "note"}`, `note` the description note.
-- `<batch>/<pmid>/curation.txt`: the publication note, its first word the state, `CURATED`, or `SELECTED` when a relevant file could not be had.
+- `<batch>/<pmid>/curation.txt`: the publication note.
 - `<batch>/author.txt`: the curation's author, which names the batch's notes when it is committed.
 - Drakkar, the database: the batch is written to it by its commit. A publication is **committed** when Drakkar holds its curation: its note there starts with this curation's, after the date and the batch's author. The user's message says which, or `uv run ./database/scripts/read.py sql "select pmid, state, left(annotation, 120) from associations where pmid in (…)"` shows it.
 - **Commit** means, in this skill, always the commit of a batch's files to Drakkar by `./database/scripts/batch.py`. It never means git: the work directory is no git repository, and nothing of the review goes to git.

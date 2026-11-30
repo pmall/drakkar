@@ -23,7 +23,7 @@ from docx.opc.packuri import PackURI
 from docx.opc.part import Part
 from lxml import etree
 
-from curation.parse import ParseError, convert, parse, prepare, sheets
+from curation.parse import Listed, ParseError, convert, fill, images, parse, prepare, sheets
 
 # ppat.1002331.s00*.doc: supplementary tables of PMID 22046132 (CC BY). Ours, made once with
 # LibreOffice from a .docx (LibreOffice is no dependency): beyond-bmp.doc, and page-break.doc,
@@ -148,11 +148,11 @@ def test_jats_text_inside_paragraphs(tmp_path: Path):
 
 
 def test_jats_nested_table_figure_and_table_given_as_an_image(tmp_path: Path):
-    """A table in a cell stays in it; a figure's image is its file in `<stem>.fig/`, found by its
-    name without extension, else the name the XML gives; a table given as an image is its
-    image."""
+    """A table in a cell stays in it; a figure's image is its file in `<pmid>.fig/`, saved under
+    the name the XML gives it (a TIFF as its PNG), else that name; a table given as an image is
+    its image."""
     inner = "<table><tr><td>TRIM25</td><td>Q14258</td></tr></table>"
-    path = tmp_path / "a.xml"
+    path = tmp_path / "1.orig.xml"
     path.write_text(
         '<article xmlns:xlink="http://www.w3.org/1999/xlink"><body>'
         f"<table-wrap><label>Table 1</label><table><tr><td>NS1</td><td>{inner}</td></tr></table>"
@@ -163,15 +163,15 @@ def test_jats_nested_table_figure_and_table_given_as_an_image(tmp_path: Path):
         '<table-wrap><label>Table 2</label><graphic xlink:href="t002"/></table-wrap>'
         "</body></article>"
     )
-    (tmp_path / "a.fig").mkdir()
-    (tmp_path / "a.fig" / "g002.png").write_bytes(b"")  # saved from its TIFF
+    (tmp_path / "1.fig").mkdir()
+    (tmp_path / "1.fig" / "g002.tif.png").write_bytes(b"")  # saved from its TIFF
     assert parse(path) == (
         "<p><b>Table 1.</b></p>\n"
         "<table>\n"
         "<tr><td>NS1</td><td><table><tr><td>TRIM25</td><td>Q14258</td></tr></table></td></tr>\n"
         "</table>\n"
         '<figure><img src="g001"><figcaption><b>Figure 1.</b> Co-IP.</figcaption></figure>\n'
-        '<figure><img src="a.fig/g002.png"><figcaption><b>Figure 2.</b></figcaption></figure>\n'
+        '<figure><img src="1.fig/g002.tif.png"><figcaption><b>Figure 2.</b></figcaption></figure>\n'
         "<p><b>Table 2.</b></p>\n"
         '<figure><img src="t002"></figure>\n'
     )
@@ -713,26 +713,31 @@ def _zip(files: dict[str, bytes]) -> bytes:
     ids=lambda x: x if isinstance(x, str) else "",
 )
 def test_every_archive_is_replaced_by_its_files(tmp_path: Path, name: str, body: bytes):
-    """Every kind of archive alike: replaced by its files, saved beside it, a video left out."""
+    """Every kind of archive alike: replaced by its files, saved beside it under its name,
+    `<archive>.<file>`, a video left out."""
     (tmp_path / "supp").mkdir()
     (tmp_path / "supp" / name).write_bytes(body)
-    assert prepare(tmp_path, f"supp/{name}") == ["supp/s1.csv"]
-    assert sorted(p.name for p in (tmp_path / "supp").iterdir()) == ["s1.csv"]
-    assert (tmp_path / "supp" / "s1.csv").read_bytes() == b"a,b\n"
+    assert prepare(tmp_path, f"supp/{name}") == [f"supp/{name}.s1.csv"]
+    assert sorted(p.name for p in (tmp_path / "supp").iterdir()) == [f"{name}.s1.csv"]
+    assert (tmp_path / "supp" / f"{name}.s1.csv").read_bytes() == b"a,b\n"
 
 
 def test_rar_archive_is_replaced_by_its_files(tmp_path: Path):
     (tmp_path / "s.rar").write_bytes((SAMPLES / "archive.rar").read_bytes())  # unrar2-cffi's
-    assert prepare(tmp_path, "s.rar") == ["test_file.txt", "test_file2.txt", "testfile"]
-    assert (tmp_path / "test_file2.txt").read_text() == "This is another test!\n"
+    assert prepare(tmp_path, "s.rar") == [
+        "s.rar.test_file.txt",
+        "s.rar.test_file2.txt",
+        "s.rar.testfile",
+    ]
+    assert (tmp_path / "s.rar.test_file2.txt").read_text() == "This is another test!\n"
     assert not (tmp_path / "s.rar").exists()
 
 
 def test_gzip_file_is_replaced_by_its_file(tmp_path: Path):
     """A `.gz` that is no tar: its one file, named without `.gz`."""
     (tmp_path / "s1.csv.gz").write_bytes(gzip.compress(b"a,b\n"))
-    assert prepare(tmp_path, "s1.csv.gz") == ["s1.csv"]
-    assert (tmp_path / "s1.csv").read_bytes() == b"a,b\n"
+    assert prepare(tmp_path, "s1.csv.gz") == ["s1.csv.gz.s1.csv"]
+    assert (tmp_path / "s1.csv.gz.s1.csv").read_bytes() == b"a,b\n"
 
 
 def test_archive_in_an_archive_is_unpacked_and_its_files_made_ready(tmp_path: Path):
@@ -742,8 +747,9 @@ def test_archive_in_an_archive_is_unpacked_and_its_files_made_ready(tmp_path: Pa
     (tmp_path / "s.zip").write_bytes(
         _zip({"inner.zip": inner, "__MACOSX/._inner.zip": b"junk", "s2.txt": b"text"})
     )
-    assert prepare(tmp_path, "s.zip") == ["fig_s1.png", "s2.txt"]
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["fig_s1.png", "s2.txt"]
+    files = ["s.zip.inner.zip.fig_s1.tif.png", "s.zip.s2.txt"]
+    assert prepare(tmp_path, "s.zip") == files
+    assert sorted(p.name for p in tmp_path.iterdir()) == files
 
 
 @pytest.mark.parametrize("name", ["s.zip", "s.rar", "s.7z", "s.tar", "s.tgz", "s.gz"])
@@ -756,3 +762,107 @@ def test_archive_that_cannot_be_read_is_kept(tmp_path: Path, name: str):
 def test_archive_holding_no_file_is_kept(tmp_path: Path):
     (tmp_path / "s.zip").write_bytes(_zip({}))
     assert prepare(tmp_path, "s.zip") == ["s.zip"]
+
+
+# The manifest
+
+
+def publication(tmp_path: Path) -> Path:
+    """A publication directory as `fetch` leaves it: the article, with a figure; a supplementary
+    file there, one judged not needed, one missing."""
+    base = tmp_path / "7"
+    (base / "7.supp").mkdir(parents=True)
+    (base / "7.fig").mkdir()
+    figure = '<fig><label>Figure 1</label><graphic xlink:href="g001"/></fig>'
+    (base / "7.orig.xml").write_text(
+        JATS.replace("<sec><title>Mapping", figure + "<sec><title>Mapping")
+    )
+    (base / "7.fig" / "g001.jpg").write_bytes(b"\xff\xd8")
+    (base / "7.supp" / "s1.csv").write_text("a,b\n")
+    (base / "7.supp" / "movie.mp4.not-needed.txt").write_text("a video\n")
+    return base
+
+
+def test_fill_writes_the_list_and_what_the_folder_holds(tmp_path: Path):
+    """The article's text, `<pmid>.html`, its original not given; each listed file with its
+    files, its judgment, or none, missing; a file of no listed file reported, never listed."""
+    base = publication(tmp_path)
+    (base / "7.supp" / "stray.txt").write_text("x")
+    supplements = [
+        Listed("s1.csv", "https://j.org/s1.csv"),
+        Listed("movie.mp4"),
+        Listed("s2.xlsx", size=9),
+    ]
+    filled = fill(base, 7, supplements, [Listed("g001", "https://j.org/g001.jpg")])
+    text = (base / "7.html").read_text()
+    assert '<img src="7.fig/g001.jpg">' in text
+    assert json.loads((base / "manifest.json").read_text()) == {
+        "article": {"text": "7.html", "bytes": len(text.encode())},
+        "supplements": [
+            {
+                "name": "s1.csv",
+                "url": "https://j.org/s1.csv",
+                "files": [{"file": "7.supp/s1.csv", "text": "7.supp/s1.csv", "bytes": 4}],
+            },
+            {"name": "movie.mp4", "not_downloaded": "a video"},
+            {"name": "s2.xlsx", "size": 9, "files": []},
+        ],
+        "figures": [
+            {"name": "g001", "url": "https://j.org/g001.jpg", "files": [{"file": "7.fig/g001.jpg"}]}
+        ],
+    }
+    assert (filled.article, filled.complete) == (True, False)
+    assert [x.name for x in filled.missing] == ["s2.xlsx"]
+    assert filled.unlisted == ["7.supp/stray.txt"]
+
+
+def test_fill_again_keeps_the_list_and_takes_a_file_put_in_its_place(tmp_path: Path):
+    """A missing file put in its place by hand, under its listed name: its entry filled, the
+    list unchanged, the files converted before kept."""
+    base = publication(tmp_path)
+    fill(base, 7, [Listed("s1.csv"), Listed("s2.zip")], [])
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("t.csv", "c,d\n")
+    (base / "7.supp" / "s2.zip").write_bytes(archive.getvalue())
+    filled = fill(base, 7)
+    manifest = json.loads((base / "manifest.json").read_text())
+    assert [x["name"] for x in manifest["supplements"]] == ["s1.csv", "s2.zip"]
+    assert manifest["supplements"][1]["files"] == [
+        {"file": "7.supp/s2.zip.t.csv", "text": "7.supp/s2.zip.t.csv", "bytes": 4}
+    ]
+    assert manifest["figures"] == []
+    assert filled.complete and filled.unlisted == ["7.fig/g001.jpg"]
+
+
+def test_fill_without_a_list_lists_the_folders(tmp_path: Path):
+    """No manifest: each file of the folders is its own listed file; a PDF article given with
+    its text, `<pmid>.txt`."""
+    base = tmp_path / "7"
+    (base / "7.supp").mkdir(parents=True)
+    document = pymupdf.open()
+    document.new_page().insert_text((72, 72), "NS1 binds TRIM25.")
+    document.save(base / "7.pdf")
+    (base / "7.supp" / "s1.csv").write_text("a,b\n")
+    assert fill(base, 7).complete
+    manifest = json.loads((base / "manifest.json").read_text())
+    assert manifest["article"]["file"] == "7.pdf" and manifest["article"]["text"] == "7.txt"
+    assert [x["name"] for x in manifest["supplements"]] == ["s1.csv"]
+
+
+def test_parse_script_fills_the_manifest(tmp_path: Path):
+    base = publication(tmp_path)
+    fill(base, 7, [Listed("s1.csv"), Listed("s2.xlsx")], [Listed("g001")])
+    script = Path(__file__).parents[1] / "scripts" / "parse.py"
+    done = subprocess.run([sys.executable, script, str(base)], capture_output=True, text=True)
+    assert (done.returncode, done.stdout) == (1, "incomplete\ns2.xlsx: missing\n")
+
+
+def test_images_of_an_article_as_it_names_them(tmp_path: Path):
+    path = tmp_path / "7.orig.xml"
+    path.write_text(
+        JATS.replace(
+            "<sec><title>Mapping", '<fig><graphic xlink:href="g001"/></fig><sec><title>Mapping'
+        )
+    )
+    assert images(path) == ["g001"]

@@ -43,6 +43,8 @@ XML = (
     b'<supplementary-material><media xlink:href="s2.pdf"><caption><p>Reporting Summary</p>'
     b"</caption></media></supplementary-material></body></article>"
 )
+FIGURE = b'<fig><label>Figure 1</label><graphic xlink:href="g001"/></fig>'
+
 TIFF = (SAMPLES / "cmyk.tif").read_bytes()  # CMYK, LZW-compressed, as figures often are
 PNG = b"\x89PNG"
 DOI = "10.1/x"
@@ -119,14 +121,25 @@ def outcomes(report: dict[str, Any]) -> dict[str, str]:
     return {t["url"]: t["outcome"] for t in report["tried"]}
 
 
+def manifest(tmp_path: Path) -> dict[str, Any]:
+    return json.loads((tmp_path / "manifest.json").read_text())
+
+
+def files(entries: list[dict[str, Any]]) -> list[str]:
+    """The files of the manifest's entries, in their order."""
+    return [f["file"] for x in entries for f in x.get("files", [])]
+
+
 # The article
 
 
 def test_pmc_open_access_files(tmp_path: Path):
-    """The article, its XML alone; videos and the Reporting Summary skipped, never asked; the
-    article's figures, the other images of the files, saved; a TIFF as PNG. Each file but an
-    image converted, the manifest listing every file: one that cannot be converted by its file
-    alone, the report giving why."""
+    """The article, its XML alone, kept as its original and converted to `<pmid>.html`; videos
+    and the Reporting Summary listed, judged not needed, never asked; the article's figures,
+    the images it shows, saved from the files by their names; a TIFF as PNG. Each file but an
+    image converted, the manifest listing every file the article lists: one that cannot be
+    converted by its file alone, the report giving why."""
+    xml = XML.replace(b"<p>Text</p>", b"<p>Text</p>" + FIGURE)
     report, server = run(
         tmp_path,
         {
@@ -141,8 +154,9 @@ def test_pmc_open_access_files(tmp_path: Path):
                 "PMC9.2/fig_s1.tif",
                 "PMC9.2/s2.pdf",
                 "PMC9.2/g001.jpg",
+                "PMC9.2/g001.gif",
             ),
-            f"{PMC_AWS}/PMC9.2/PMC9.2.xml": ok(XML),
+            f"{PMC_AWS}/PMC9.2/PMC9.2.xml": ok(xml),
             f"{PMC_AWS}/PMC9.2/s1.xlsx": ok(b"cells"),
             f"{PMC_AWS}/PMC9.2/fig_s1.tif": ok(TIFF),
             f"{PMC_AWS}/PMC9.2/g001.jpg": ok(b"\xff\xd8"),
@@ -150,36 +164,40 @@ def test_pmc_open_access_files(tmp_path: Path):
     )
     assert report["line"] == "Full text: PMC9 (cc by)"
     assert report["missing_supplements"] == []
-    assert report["file"] == f"{PMID}.xml"
+    assert report["file"] == f"{PMID}.orig.xml"
     assert not (tmp_path / f"{PMID}.pdf").exists()
-    assert (tmp_path / f"{PMID}.xml.html").read_text().startswith("<p>Text</p>\n")
-    assert report["supplements"] == [
-        {
-            "name": "s1.xlsx",
-            "file": f"{PMID}.supp/s1.xlsx",
-            "url": f"{PMC_AWS}/PMC9.2/s1.xlsx",
-            "not_converted": "cannot be read: BadZipFile: File is not a zip file",
-        },
-        {
-            "name": "fig_s1.tif",
-            "file": f"{PMID}.supp/fig_s1.png",
-            "url": f"{PMC_AWS}/PMC9.2/fig_s1.tif",
-        },
-    ]
-    size = (tmp_path / f"{PMID}.xml.html").stat().st_size
-    assert json.loads((tmp_path / "manifest.json").read_text()) == {
-        "article": {"file": f"{PMID}.xml", "text": f"{PMID}.xml.html", "bytes": size},
+    text = (tmp_path / f"{PMID}.html").read_text()
+    assert text.startswith("<p>Text</p>\n")
+    assert f'<img src="{PMID}.fig/g001.jpg">' in text
+    assert manifest(tmp_path) == {
+        "article": {"text": f"{PMID}.html", "bytes": len(text.encode())},
         "supplements": [
-            {"name": "s1.xlsx", "file": f"{PMID}.supp/s1.xlsx"},
-            {"name": "fig_s1.tif", "file": f"{PMID}.supp/fig_s1.png"},
+            {
+                "name": "s1.xlsx",
+                "url": f"{PMC_AWS}/PMC9.2/s1.xlsx",
+                "files": [{"file": f"{PMID}.supp/s1.xlsx"}],
+            },
+            {"name": "movie_s1.mp4", "not_downloaded": "a video"},
+            {
+                "name": "fig_s1.tif",
+                "url": f"{PMC_AWS}/PMC9.2/fig_s1.tif",
+                "files": [{"file": f"{PMID}.supp/fig_s1.tif.png"}],
+            },
+            {"name": "s2.pdf", "not_downloaded": "the reporting summary, a checklist"},
         ],
-        "figures": [f"{PMID}.fig/g001.jpg"],
+        "figures": [
+            {
+                "name": "g001",
+                "url": f"{PMC_AWS}/PMC9.2/g001.jpg",
+                "files": [{"file": f"{PMID}.fig/g001.jpg"}],
+            }
+        ],
     }
     assert (tmp_path / f"{PMID}.fig" / "g001.jpg").read_bytes() == b"\xff\xd8"
-    assert (tmp_path / f"{PMID}.supp" / "fig_s1.png").read_bytes().startswith(PNG)
+    assert (tmp_path / f"{PMID}.supp" / "fig_s1.tif.png").read_bytes().startswith(PNG)
     assert report_lines(report) == [
         "Full text: PMC9 (cc by)",
-        "  s1.xlsx: not converted, cannot be read: BadZipFile: File is not a zip file",
+        f"  {PMID}.supp/s1.xlsx: not converted, cannot be read: BadZipFile: File is not a zip file",
     ]
     assert not any(u.endswith(("movie_s1.mp4", "s2.pdf")) for u in server.asked)
     assert not any(PUBLISHER in u for u in server.asked)  # nothing missing: no other route
@@ -205,8 +223,8 @@ def test_supplement_archive_is_unpacked(tmp_path: Path):
             f"{PMC_AWS}/PMC9.1/s.zip": ok(archive.getvalue()),
         },
     )
-    assert [s["file"] for s in report["supplements"]] == [f"{PMID}.supp/s1.xlsx"]
-    assert (tmp_path / f"{PMID}.supp" / "s1.xlsx").read_text() == "cells"
+    assert files(manifest(tmp_path)["supplements"]) == [f"{PMID}.supp/s.zip.s1.xlsx"]
+    assert (tmp_path / f"{PMID}.supp" / "s.zip.s1.xlsx").read_text() == "cells"
     assert report["missing_supplements"] == []
 
 
@@ -237,20 +255,26 @@ def test_document_images_are_saved_beside_it(tmp_path: Path):
     )
     supp = tmp_path / f"{PMID}.supp"
     text = (supp / "s1.docx.html").stat().st_size
-    assert json.loads((tmp_path / "manifest.json").read_text())["supplements"] == [
+    assert manifest(tmp_path)["supplements"] == [
         {
             "name": "s1.docx",
-            "file": f"{PMID}.supp/s1.docx",
-            "text": f"{PMID}.supp/s1.docx.html",
-            "bytes": text,
-        },
-        {"name": "s1.docx", "file": f"{PMID}.supp/s1.docx.image1.png"},
-        {"name": "s1.docx", "file": f"{PMID}.supp/s1.docx.image2.png"},
+            "url": f"{PMC_AWS}/PMC9.1/s1.docx",
+            "files": [
+                {
+                    "file": f"{PMID}.supp/s1.docx",
+                    "text": f"{PMID}.supp/s1.docx.html",
+                    "bytes": text,
+                },
+                {"file": f"{PMID}.supp/s1.docx.image1.png"},
+                {"file": f"{PMID}.supp/s1.docx.image2.tiff.png"},
+            ],
+        }
     ]
     assert (supp / "s1.docx.image1.png").read_bytes() == png
     html = (supp / "s1.docx.html").read_text()
-    assert '<img src="s1.docx.image1.png">' in html and '<img src="s1.docx.image2.png">' in html
-    assert (supp / "s1.docx.image2.png").read_bytes().startswith(PNG)
+    assert '<img src="s1.docx.image1.png">' in html
+    assert '<img src="s1.docx.image2.tiff.png">' in html
+    assert (supp / "s1.docx.image2.tiff.png").read_bytes().startswith(PNG)
 
 
 def test_europe_pmc_xml_and_its_supplementary_files_service(tmp_path: Path):
@@ -272,10 +296,10 @@ def test_europe_pmc_xml_and_its_supplementary_files_service(tmp_path: Path):
             f"{EUROPE_PMC}/PMC9/supplementaryFiles": ok(archive.getvalue(), "application/zip"),
         },
     )
-    assert report["file"] == f"{PMID}.xml"
-    assert [s["file"] for s in report["supplements"]] == [
+    assert report["file"] == f"{PMID}.orig.xml"
+    assert files(manifest(tmp_path)["supplements"]) == [
         f"{PMID}.supp/s1.xlsx",
-        f"{PMID}.supp/fig_s1.png",
+        f"{PMID}.supp/fig_s1.tif",  # under its listed name; no TIFF, so kept as it is
     ]
     assert (
         report["line"] == "Full text: PMC9 (no license given), supplementary files missing: s3.pdf"
@@ -287,9 +311,9 @@ def test_europe_pmc_xml_and_its_supplementary_files_service(tmp_path: Path):
 
 
 def test_supplement_over_the_limit_is_not_downloaded(tmp_path: Path):
-    """A supplementary file over the limit: not downloaded, no other route tried for it, no
-    figure made of it, absent from the manifest and reported, its size when announced; the
-    download complete without it. The article is asked with no limit."""
+    """A supplementary file over the limit: not downloaded, no other route tried for it, listed
+    with its URL and its size when announced, no files, and reported. The article is asked with
+    no limit."""
     xml = (
         b'<article xmlns:xlink="http://www.w3.org/1999/xlink"><body><p>Text</p>'
         b'<supplementary-material xlink:href="s1.xlsx"/>'
@@ -314,15 +338,21 @@ def test_supplement_over_the_limit_is_not_downloaded(tmp_path: Path):
         "Full text: PMC9 (cc by), supplementary files over 100 MB: images.zip, stack.tif"
     )
     assert report["missing_supplements"] == []
-    assert report["figures"] == []
-    manifest = json.loads((tmp_path / "manifest.json").read_text())
-    assert [s["name"] for s in manifest["supplements"]] == ["s1.xlsx"]
+    assert manifest(tmp_path)["supplements"][1:] == [
+        {
+            "name": "images.zip",
+            "url": f"{PMC_AWS}/PMC9.1/images.zip",
+            "size": 1_300_000_000,
+            "files": [],
+        },
+        {"name": "stack.tif", "url": f"{PMC_AWS}/PMC9.1/stack.tif", "files": []},
+    ]
     assert report_lines(report)[1:] == [
-        "  s1.xlsx: not converted, cannot be read: BadZipFile: File is not a zip file",
+        f"  {PMID}.supp/s1.xlsx: not converted, cannot be read: BadZipFile: File is not a zip file",
         f"  images.zip: over 100 MB (1,240 MB), not downloaded, {PMC_AWS}/PMC9.1/images.zip",
         f"  stack.tif: over 100 MB, not downloaded, {PMC_AWS}/PMC9.1/stack.tif",
     ]
-    assert server.asked.count(f"{PMC_AWS}/PMC9.1/stack.tif") == 1  # never again as a figure
+    assert server.asked.count(f"{PMC_AWS}/PMC9.1/stack.tif") == 1
     assert f"{EUROPE_PMC}/PMC9/supplementaryFiles" not in server.asked  # not missing
     assert server.limits[f"{PMC_AWS}/PMC9.1/PMC9.1.xml"] is None
     assert server.limits[f"{PMC_AWS}/PMC9.1/s1.xlsx"] == LIMIT
@@ -347,7 +377,7 @@ def test_europe_pmc_archive_over_the_limit(tmp_path: Path, monkeypatch: pytest.M
     )
     url = f"{EUROPE_PMC}/PMC9/supplementaryFiles"
     assert server.limits[url] == 6
-    assert [s["file"] for s in report["supplements"]] == [f"{PMID}.supp/s1.xlsx"]
+    assert files(manifest(tmp_path)["supplements"]) == [f"{PMID}.supp/s1.xlsx"]
     assert report["over_limit"] == [{"name": "fig_s1.tif", "url": f"{url}#fig_s1.png", "size": 7}]
     assert not (tmp_path / f"{PMID}.supp" / "fig_s1.png").exists()
 
@@ -420,7 +450,7 @@ def test_pmc_page_when_no_xml_has_a_body(tmp_path: Path):
             PUBLISHER: Response(PUBLISHER, 403, "", b""),
         },
     )
-    assert (report["file"], report["source"]) == (f"{PMID}.html", "PMC10537728")
+    assert (report["file"], report["source"]) == (f"{PMID}.orig.html", "PMC10537728")
     assert report["supplements_from"] == "the PMC article page"
     assert outcomes(report)[f"{EFETCH}?db=pmc&id=PMC10537728&rettype=xml"] == "HTTP 200, no body"
     [missing] = report["missing_supplements"]
@@ -473,12 +503,12 @@ def test_publisher_page_declaring_free_access(tmp_path: Path):
             f"{media}MOESM4_ESM.xlsx": ok(b"cells"),
         },
     )
-    assert report["file"] == f"{PMID}.html"
-    assert report["line"] == f"Full text: Nat Commun (cc-by, {url})"
+    assert report["file"] == f"{PMID}.orig.html"
+    assert report["line"].startswith(f"Full text: Nat Commun (cc-by, {url})")
     assert outcomes(report)[PUBLISHER] == "HTTP 200, declares free access"
-    assert [s["name"] for s in report["supplements"]] == [
-        "41467_2020_19808_MOESM1_ESM.pdf",
-        "41467_2020_19808_MOESM4_ESM.xlsx",
+    assert files(manifest(tmp_path)["supplements"]) == [
+        f"{PMID}.supp/41467_2020_19808_MOESM1_ESM.pdf",
+        f"{PMID}.supp/41467_2020_19808_MOESM4_ESM.xlsx",
     ]
     assert f"{media}MOESM2_ESM.pdf" not in server.asked
     assert f"{media}MOESM3_ESM.pdf" not in server.asked
@@ -503,8 +533,8 @@ def test_page_declaring_a_creative_commons_license(tmp_path: Path):
         },
     )
     assert outcomes(report)[PUBLISHER] == "HTTP 200, declares free access"
-    assert report["file"] == f"{PMID}.html"
-    assert [s["file"] for s in report["supplements"]] == [
+    assert report["file"] == f"{PMID}.orig.html"
+    assert files(manifest(tmp_path)["supplements"]) == [
         f"{PMID}.supp/journal.ppat.1009743.s001.tiff",
         f"{PMID}.supp/journal.ppat.1009743.s005.xlsx",
     ]
@@ -534,9 +564,10 @@ def test_paywalled_page_is_no_article_but_lists_the_files(tmp_path: Path):
     assert (report["file"], report["source"]) == (f"{PMID}.pdf", "Repo")
     assert server.asked.index(pdf) < server.asked.index("https://repo.org/record/1.pdf")
     assert report["supplements_from"] == "the publisher's page"
-    assert [s["file"] for s in report["supplements"]] == [
+    assert files(manifest(tmp_path)["supplements"]) == [
         f"{PMID}.supp/10495_2023_1883_MOESM1_ESM.docx"
     ]
+    assert manifest(tmp_path)["figures"] == []  # a PDF's figures are on its pages
     assert report["missing_supplements"] == []
 
 
@@ -559,7 +590,7 @@ def test_plos_link_names_the_file_without_its_extension(tmp_path: Path):
             link: ok(b"\xd0\xcf\x11\xe0", "application/msword"),
         },
     )
-    assert [s["file"] for s in report["supplements"]] == [f"{PMID}.supp/ppat.1002331.s004.doc"]
+    assert files(manifest(tmp_path)["supplements"]) == [f"{PMID}.supp/ppat.1002331.s004.doc"]
     assert report["missing_supplements"] == []
 
 
@@ -580,12 +611,80 @@ def test_supplement_known_as_an_image_only_once_downloaded(tmp_path: Path):
             "https://journal.org/file?type=supplementary&id=s2": ok(b"II*", "image/tiff"),
         },
     )
-    assert report["file"] == f"{PMID}.html"
-    assert [s["file"] for s in report["supplements"]] == [
+    assert report["file"] == f"{PMID}.orig.html"
+    assert files(manifest(tmp_path)["supplements"]) == [
         f"{PMID}.supp/s1.doc",
         f"{PMID}.supp/s2.tiff",
     ]
     assert report["missing_supplements"] == []
+
+
+def test_figures_outside_the_open_access_files_from_the_pmc_page(tmp_path: Path):
+    """An XML from Europe PMC names its figures only by their files: each comes from the image
+    of that name on the PMC article page, asked once; one with no image is missing."""
+    xml = XML.replace(b"<p>Text</p>", b"<p>Text</p>" + FIGURE + FIGURE.replace(b"g001", b"g002"))
+    blob = "https://cdn.ncbi.nlm.nih.gov/pmc/blobs/a1/9/b2/g001.jpg"
+    pmc_page = f'<html><body><img class="graphic" src="{blob}"></body></html>'.encode()
+    report, server = run(
+        tmp_path,
+        {
+            SEARCH: found(),
+            WORK: json_ok({}),
+            f"{PMC_AWS}/?list-type=2&prefix=PMC9.": listing(),
+            f"{EUROPE_PMC}/PMC9/fullTextXML": ok(xml),
+            f"{PMC_PAGE}/PMC9/": ok(pmc_page, "text/html"),
+            blob: ok(b"\xff\xd8", "image/jpeg"),
+        },
+    )
+    assert manifest(tmp_path)["figures"] == [
+        {"name": "g001", "url": blob, "files": [{"file": f"{PMID}.fig/g001.jpg"}]},
+        {"name": "g002", "files": []},
+    ]
+    assert report["line"].endswith(", figures missing: g002")
+    assert "  g002: figure missing, tried nothing: no URL for it" in report_lines(report)
+    assert server.asked.count(f"{PMC_PAGE}/PMC9/") == 1
+
+
+def test_figures_of_a_publisher_page(tmp_path: Path):
+    """A page's figures: the images of its main text, at the URLs it gives."""
+    free = '<meta name="citation_fulltext_world_readable" content="">'
+    text = "<p>NS1 co-precipitates TRIM25 in infected cells, as the figure below shows.</p>" * 5
+    figure = '<figure><img src="/media/fig1.png"><figcaption>Figure 1. Co-IP.</figcaption></figure>'
+    html = f"<html><head>{free}</head><body><article>{text}{figure}</article></body></html>"
+    report, _ = run(
+        tmp_path,
+        {
+            WORK: json_ok({"doi": PUBLISHER}),
+            PUBLISHER: ok(html.encode(), "text/html", url="https://journal.org/article/x"),
+            "https://journal.org/media/fig1.png": ok(PNG, "image/png"),
+        },
+    )
+    assert report["file"] == f"{PMID}.orig.html"
+    assert files(manifest(tmp_path)["figures"]) == [f"{PMID}.fig/fig1.png"]
+    assert f'<img src="{PMID}.fig/fig1.png">' in (tmp_path / f"{PMID}.html").read_text()
+
+
+def test_fetch_again_keeps_the_files_in_place(tmp_path: Path):
+    """A listed file put in its place by hand is not downloaded again, nor a file judged not
+    needed."""
+    responses = {
+        SEARCH: found(),
+        WORK: json_ok({}),
+        f"{PMC_AWS}/?list-type=2&prefix=PMC9.": listing("PMC9.1/PMC9.1.xml"),
+        f"{PMC_AWS}/PMC9.1/PMC9.1.xml": ok(XML),
+    }
+    run(tmp_path, responses)
+    (tmp_path / f"{PMID}.supp" / "s1.xlsx").write_bytes(b"cells")
+    report, server = run(tmp_path, responses)
+    assert [x["name"] for x in report["missing_supplements"]] == ["fig_s1.tif"]
+    assert not any(u.endswith("s1.xlsx") for u in server.asked)
+    assert files(manifest(tmp_path)["supplements"]) == [f"{PMID}.supp/s1.xlsx"]
+    assert [x["name"] for x in manifest(tmp_path)["supplements"]] == [
+        "s1.xlsx",
+        "movie_s1.mp4",
+        "fig_s1.tif",
+        "s2.pdf",
+    ]
 
 
 # Access, and the outcome without an article
@@ -631,19 +730,28 @@ def test_manifest_lists_the_converted_files(tmp_path: Path):
         f"{PMC_AWS}/PMC9.1/s2.xlsx": ok(workbook.getvalue()),
     }
     report, _ = run(tmp_path, responses)
-    size = (tmp_path / f"{PMID}.xml.html").stat().st_size
-    s1 = {"name": "s1.csv", "file": f"{PMID}.supp/s1.csv", "text": f"{PMID}.supp/s1.csv"}
+    size = (tmp_path / f"{PMID}.html").stat().st_size
+    s1 = f"{PMID}.supp/s1.csv"
     s2 = f"{PMID}.supp/s2.xlsx"
-    assert json.loads((tmp_path / "manifest.json").read_text()) == {
-        "article": {"file": f"{PMID}.xml", "text": f"{PMID}.xml.html", "bytes": size},
+    assert manifest(tmp_path) == {
+        "article": {"text": f"{PMID}.html", "bytes": size},
         "supplements": [
-            s1 | {"bytes": 8},  # a,b\n1,2\n
+            {
+                "name": "s1.csv",
+                "url": f"{PMC_AWS}/PMC9.1/s1.csv",
+                "files": [{"file": s1, "text": s1, "bytes": 8}],  # a,b\n1,2\n
+            },
             {
                 "name": "s2.xlsx",
-                "file": s2,
-                "sheets": [
-                    {"sheet": "Y2H", "text": f"{s2}.1.tsv", "bytes": 11},  # NS1\tTRIM25\n
-                    {"sheet": "Co-IP", "text": f"{s2}.2.tsv", "bytes": 4},  # NS2\n
+                "url": f"{PMC_AWS}/PMC9.1/s2.xlsx",
+                "files": [
+                    {
+                        "file": s2,
+                        "sheets": [
+                            {"sheet": "Y2H", "text": f"{s2}.1.tsv", "bytes": 11},  # NS1\tTRIM25\n
+                            {"sheet": "Co-IP", "text": f"{s2}.2.tsv", "bytes": 4},  # NS2\n
+                        ],
+                    }
                 ],
             },
         ],
@@ -714,7 +822,7 @@ def test_page_declaring_free_access_makes_the_article_free(tmp_path: Path):
             PUBLISHER: page("nature-free.html", "https://www.nature.com/articles/x"),
         },
     )
-    assert report["free"] is True and report["file"] == f"{PMID}.html"
+    assert report["free"] is True and report["file"] == f"{PMID}.orig.html"
 
 
 def test_copy_from_unpaywall_when_an_address_is_configured(
@@ -810,13 +918,13 @@ def test_download_unpacks_and_converts(tmp_path: Path):
         z.writestr("movie_s2.mp4", "frames")
     url = "https://zenodo.org/records/1/files/data.zip"
     lines = download(tmp_path, url, Server({url: ok(archive.getvalue(), "application/zip")}))
-    s1 = str(tmp_path / "s1.csv")
+    s1 = str(tmp_path / "data.zip.s1.csv")
     assert [json.loads(line) for line in lines] == [
         {"file": s1, "text": s1, "bytes": 8},
-        {"file": str(tmp_path / "fig_s3.png")},
+        {"file": str(tmp_path / "data.zip.fig_s3.tif.png")},
     ]
-    assert (tmp_path / "fig_s3.png").read_bytes().startswith(PNG)
-    assert not (tmp_path / "movie_s2.mp4").exists()
+    assert (tmp_path / "data.zip.fig_s3.tif.png").read_bytes().startswith(PNG)
+    assert not (tmp_path / "data.zip.movie_s2.mp4").exists()
 
 
 def test_download_saves_each_image_of_a_tiff_as_png(tmp_path: Path):
@@ -824,10 +932,10 @@ def test_download_saves_each_image_of_a_tiff_as_png(tmp_path: Path):
     two = (SAMPLES / "two-images.tif").read_bytes()
     lines = download(tmp_path, url, Server({url: ok(two, "image/tiff")}))
     assert [json.loads(line)["file"] for line in lines] == [
-        str(tmp_path / "fig_s1-1.png"),
-        str(tmp_path / "fig_s1-2.png"),
+        str(tmp_path / "fig_s1.tif.1.png"),
+        str(tmp_path / "fig_s1.tif.2.png"),
     ]
-    assert (tmp_path / "fig_s1-2.png").read_bytes().startswith(PNG)
+    assert (tmp_path / "fig_s1.tif.2.png").read_bytes().startswith(PNG)
 
 
 def test_download_saves_the_images_of_a_presentation(tmp_path: Path):
@@ -852,6 +960,16 @@ def test_download_names_the_type_from_the_response(tmp_path: Path):
     url = "https://figshare.com/ndownloader/files/42"
     lines = download(tmp_path, url, Server({url: ok(b"x\ty\n", "text/csv")}))
     assert [json.loads(line)["file"] for line in lines] == [str(tmp_path / "42.csv")]
+
+
+def test_download_under_the_name_of_a_listed_file(tmp_path: Path):
+    """A listed file put in its place: saved under the name the article gives it, with the
+    extension of its type, replacing a file of that name."""
+    url = "https://journal.org/download?id=42"
+    (tmp_path / "Table_S1.csv").write_text("old\n")
+    lines = download(tmp_path, url, Server({url: ok(b"new\n", "text/csv")}), "Table S1")
+    assert [json.loads(line)["file"] for line in lines] == [str(tmp_path / "Table_S1.csv")]
+    assert (tmp_path / "Table_S1.csv").read_text() == "new\n"
 
 
 def test_download_has_no_limit(tmp_path: Path):
