@@ -31,7 +31,7 @@ Each publication is decided on what its abstract states, or its title when it ha
 - proteins of a non-human host (pig, chicken, fish, shrimp, insect, plant, bat, mouse...), as the abstract says, no human protein tested;
 - viral proteins binding each other, or binding RNA, DNA, lipids or small molecules;
 - antibodies binding viral proteins: epitopes, neutralization, immune responses;
-- HLA proteins: antigen presentation;
+- viral peptides presented by HLA proteins: antigen presentation, epitopes, T-cell recognition (a viral protein binding an HLA protein is an interaction like any other);
 - a virus used as a tool (gene therapy vector, lentiviral delivery, oncolytic therapy, a viral promoter), or only mentioned, or "viral" in another sense;
 - changes of expression levels, pathway outputs or omics profiles, with no human protein named as a viral protein's partner or target.
 

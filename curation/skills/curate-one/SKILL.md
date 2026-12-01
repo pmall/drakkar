@@ -46,7 +46,7 @@ Any experiment in which the method detects the bait bound to the prey is evidenc
 
 ## Description
 
-Scope: virus–human (vh) protein–protein interactions. A description involving an HLA protein (any `HLA-` gene) is not curated.
+Scope: virus–human (vh) protein–protein interactions.
 
 A description is a bait, a prey and the method that detected their binding, recorded once per publication × method × human interactor × viral interactor. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails.
 

@@ -57,7 +57,6 @@ Each description against the experiment it names. What is wrong:
 - The authors present the pair as not binding, or below their own threshold.
 - The human entry is another gene than the protein tested, is not human (mouse cells, a mouse library), or is not Swiss-Prot.
 - The human or the viral protein tested is not wild type: a residue changed anywhere in its sequence, whatever the purpose.
-- The human protein is an HLA protein (any `HLA-` gene): HLA proteins are not curated.
 - The viral entry is not the protein tested, or is a protein of another virus. Another strain of the same virus is not wrong when UniProt lacks the publication's strain and the note says so.
 - The viral interactor is the whole protein where the experiment tested a mature protein cleaved from it, or the reverse.
 - A mapping comes from a construct that lost the binding, or is a region the authors conclude rather than test.

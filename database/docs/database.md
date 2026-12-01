@@ -42,7 +42,7 @@ The notes only serve the curation to explain and justify its choices later, to a
 | -- | -- | -- |
 | `UPDATED` | A UniProt release: an interactor moved to its new snapshot (a new version), or kept on its old one, or an isoform renamed (in place) | `UniProt 2026_03, Q77YF9 → P12520 (deleted; NL4-3 Vpr), 1–78 → 1–96`, `UniProt 2026_03, side 2 B0FAN5 not moved: deleted, patient isolate, no strain in the publication` |
 | `FIXED` | An error found in Drakkar | `name2 N → orf6, Drakkar name of the protein` |
-| `REMOVED` | The end of a description, in place on its last version, with its reason | `HLA protein`, `not found by the curation` |
+| `REMOVED` | The end of a description, in place on its last version, with its reason | `duplicate of EY0A4F820F`, `not found by the curation` |
 
 A publication note:
 
