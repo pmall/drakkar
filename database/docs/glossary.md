@@ -32,7 +32,7 @@ One meaning per word, used everywhere: docs, code, reports and conversations. Wh
 | Taxon | A node of the NCBI taxonomy (`taxon`). A snapshot has one (`proteins.ncbi_taxon_id`), which can be missing from the taxonomy when UniProt is ahead of NCBI. |
 | Species | The NCBI taxon of rank species at or above a protein's taxon. For a viral protein: the virus. |
 | Polyprotein | A viral protein cleaved into several mature proteins. |
-| Mature protein | A part of a viral protein cleaved into several proteins (a polyprotein, or a protein cleaved into subunits), identified by the cleaved protein's accession and coordinates (e.g. DENV1 NS5 = `B5AGU1[2494-3392]`). |
+| Mature protein | A viral UniProt entry with a start and a stop on its sequence: the interactor that records a cleaved protein, a protein of a polyprotein or a subunit of a protein (e.g. DENV1 NS5 = `B5AGU1[2494-3392]`). |
 
 ## Descriptions
 
@@ -45,7 +45,7 @@ One meaning per word, used everywhere: docs, code, reports and conversations. Wh
 | Generic name | The standard name of a viral interactor (e.g. `NS1`), independent of how UniProt or the publication names it. One viral interactor has one generic name, and on one snapshot a generic name names one viral interactor: (snapshot, start, stop) ↔ (snapshot, generic name). |
 | Generic viral protein | A viral protein of the derived datasets: one node of an interaction graph, one name in a species, grouping the generic names of that species that make sense as a single viral protein (`datasets.md`). |
 | Method | A PSI-MI interaction detection method (`methods`, e.g. `MI:0007`). |
-| Description | One row of evidence: a publication × a method × a human interactor × a viral interactor (hh: two human interactors), with its mappings. This combination, (PMID, PSI-MI ID, interactor 1, interactor 2), is recorded once. Two mature proteins of the same cleaved protein are two interactors, so two descriptions. |
+| Description | One row of evidence: a publication × a method × a human interactor × a viral interactor (hh: two human interactors), with its mappings. This combination, (PMID, PSI-MI ID, interactor 1, interactor 2), is recorded once. Two mature proteins of the same entry are two interactors, so two descriptions. |
 | Interaction | A human interactor × a viral interactor, whatever the publication and the method. One interaction can have many descriptions: that is the point of curation. |
 | Mapping | A subsequence of an interactor that the experiment shows is enough for the interaction, on one side of a description (`mapping1` human, `mapping2` viral). It is recorded as the sequence the experiment used, aligned on the chosen entry but never adapted to it, even when that entry is of another strain. Its extra end residues, not on the interactor (an initiator methionine, a tag), are named in `nter` and `cter`. |
 | Malformed mapping | A mapping whose JSON structure or types are wrong (e.g. numbers stored as text), whatever its content. Fixed in place, not by a revision. |

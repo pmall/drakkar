@@ -62,7 +62,11 @@ On one snapshot of an entry, one generic name per region and one region per gene
 
 ## The mature protein
 
-A mature protein is an interactor with coordinates, cleaved from a polyprotein (DENV1 NS5 = `B5AGU1[2494-3392]`) or from a protein cleaved into subunits (SARS-CoV-2 S1 = `P0DTC2[14-685]`, influenza HA2 = `Q8QPL1[347-568]`): the entry of the protein it is cleaved from, with the start and stop of the mature protein on it. Two mature proteins of one cleaved protein are two interactors. A mature protein always takes precedence over a mapping.
+A mature protein is a UniProt entry with a start and a stop on its sequence. It is the interactor that records a cleaved protein: a protein of a polyprotein, or a subunit of a protein (DENV1 NS5 = `B5AGU1[2494-3392]`, SARS-CoV-2 S1 = `P0DTC2[14-685]`).
+
+The interactor is the protein the publication tested, at its most precise: a mature protein covers the smallest cleaved protein that contains what was tested. Recording a polyprotein, or a whole protein, where the publication tested one of its cleaved proteins is wrong.
+
+When what the publication tested spans several cleaved proteins, a mature protein covers them together only when they make sense biologically as one protein: a protein cleaved into subunits makes sense whole, a polyprotein never does.
 
 The coordinates of a mature protein are the boundaries the publication gives, when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected). Otherwise they are those of UniProt's annotation of the entry, its chain, peptide or propeptide feature for the mature protein, then those of the mature peptide feature of the entry's GenBank or RefSeq record. When none gives them, they are established as well as possible, for instance from the chain of another strain's entry, carried over by alignment.
 
@@ -72,7 +76,7 @@ The interactor is identified first — the whole protein, or the mature protein 
 
 A mapping is a strict subsequence of its interactor, never the whole of it, except when a publication tests many lineages of one protein, none with its own UniProt entry: one entry is chosen for all of them, and each lineage's full-length sequence is a mapping. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
-A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so. A mapping across a cleavage site, which the data model cannot record, goes in the publication note.
+A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 
 A mapping is the sequence used in the experiment, or as close to it as possible, never adapted to UniProt: the downstream work uses these sequences.
 
@@ -85,6 +89,6 @@ The sequence of a mapping comes from the most direct source the publication offe
 
 When none of these gives it, the sequence the construct carried is established as well as possible.
 
-A mapping's residues that are not on its interactor are kept: a tag, a linker, or the protein's own residues outside the interactor, such as the initiator methionine before a mature protein or residues of the cleaved protein past its end. These extra end residues are named `nter` (at the mapping's start) and `cter` (at its end).
+A mapping's residues that are not on its interactor are kept: a tag, a linker, or the protein's own residues outside the interactor, such as the initiator methionine before a mature protein or residues of the protein it is cleaved from, past its end. These extra end residues are named `nter` (at the mapping's start) and `cter` (at its end).
 
 A mapping must reach 90 % identity on its entry, which tolerates the differences between strains, UniProt holding few of them. One below 90 % is not kept, and is a curation smell: a sign of an error in the mapping or in the chosen entry, to look at again.
