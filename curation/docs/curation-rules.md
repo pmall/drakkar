@@ -56,7 +56,7 @@ Entry tiers:
 1. `accession`: when the publication gives a UniProt accession, its current entry.
 2. `reference`: when the publication gives another identifier or a name — a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct, a human gene name, a viral protein with its strain — the current entry it designates.
 3. `sequence`: when the protein's sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the current entry closest to it by sequence, of the same virus for a viral protein. The whole sequence of the protein is aligned, never a part of it such as a mapping.
-4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein, otherwise the entry most used in the database for that virus and generic name.
+4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein.
 5. `best-effort`: in any other case, any way possible.
 
 With no entry even at tier `best-effort`, UniProt having the protein of no strain of that virus, the pair is not kept: the human identifier comes from the Swiss-Prot human reference proteome, and the viral protein is identified in UniProt.
@@ -65,7 +65,9 @@ In a high-throughput publication, an exception to the tier order: the entry is a
 
 ## The generic name
 
-A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: that protein's existing name is reused rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). The names used in the database are followed for the strain, then the virus, then the family. A new protein is named in the form its neighbours use.
+A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: that protein's existing name is reused rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). The names used in the database are followed for the strain, then the virus, then the family. A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+
+The names of the database are a shared list of names, used to name a protein once it is identified.
 
 On one snapshot of an entry, one generic name per region and one region per generic name: this is enforced. Across the strains of a virus, the same generic name is used when it can be: this is not enforced.
 
@@ -77,9 +79,8 @@ Coordinates tiers:
 
 1. `publication`, for viral mature proteins only: the boundaries the publication gives, only when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected).
 2. `annotation`: when the entry has a chain, peptide or propeptide feature for the mature protein, that feature.
-3. `database`: when the database already records a span for that entry and that generic name, that span.
-4. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
-5. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
+3. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
+4. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
 
 ## The mapping <a id="mapping"></a>
 

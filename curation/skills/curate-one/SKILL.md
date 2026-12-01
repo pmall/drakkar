@@ -75,7 +75,7 @@ Entry tiers:
 1. `accession`: when the publication gives a UniProt accession, its current entry.
 2. `reference`: when the publication gives another identifier or a name (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct, a human gene name, a viral protein with its strain), the current entry it designates.
 3. `sequence`: when the protein's sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the current entry closest to it by sequence, of the same virus for a viral protein. The whole sequence of the protein is aligned, never a part of it such as a mapping.
-4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein, otherwise the entry most used in the database for that virus and generic name.
+4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein.
 5. `best-effort`: in any other case, any way possible.
 
 With no entry at tier `best-effort` (UniProt has the protein of no strain of that virus), the pair is not kept, by the criteria that the human identifier is from the Swiss-Prot human reference proteome and the viral protein is identified in UniProt.
@@ -84,7 +84,9 @@ In a high-throughput publication, an exception to the tier order: the entry is a
 
 ## Generic name
 
-A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: reuse that protein's existing name rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). Follow the names used in the database for the strain, then the virus, then the family. Name a new protein in the form its neighbours use.
+A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: reuse that protein's existing name rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). Follow the names used in the database for the strain, then the virus, then the family. A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+
+The names of the database are a shared list of names, used to name a protein once it is identified.
 
 On one snapshot of an entry, one generic name per region and one region per generic name (enforced). Across the strains of a virus, the same generic name when it can be (not enforced).
 
@@ -96,9 +98,8 @@ Coordinates tiers:
 
 1. `publication` (viral mature proteins only): the boundaries the publication gives, only when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected).
 2. `annotation`: when the entry has a chain, peptide or propeptide feature for the mature protein, that feature.
-3. `database`: when the database already records a span for that entry and that generic name, that span.
-4. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
-5. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
+3. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
+4. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
 
 ## Mapping
 
@@ -133,16 +134,15 @@ The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.
 - `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `affinity` for AP-MS, `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
 - `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `virus`).
-- `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tiers `annotation` and `database`, generic names).
+- `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
 - `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `sequence`).
-- `uv run ./database/scripts/read.py names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names, entry tier `virus`).
+- `uv run ./database/scripts/read.py names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
 - `uv run ./database/scripts/mapping.py <accession>[:<start>-<stop>] <sequence>...`: the mapping sequences of one interactor, extra end residues in lowercase, aligned exactly as the write will check them.
 - `uv run ./database/scripts/read.py sql "<query>"`: read-only SQL, the last resort; the query bounds its own rows and columns, and an output past 10 kB is cut.
 
 Tables:
 
-- `descriptions_vh`: `stable_id`, `version`, `association_id`, `method_id`, `protein1_id`, `protein2_id`, `start2`, `stop2`, `name2`; live when `deleted_at` is null.
 - `proteins`, one row per snapshot: `id`, `accession`, `type` `h` or `v`, `ncbi_taxon_id`, `version`.
 - `proteins_versions`, the current snapshots: `accession`, `version`, `reviewed`.
 - `methods`: `id`, `psimi_id`, `name`.
