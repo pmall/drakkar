@@ -1,6 +1,6 @@
 # Curation rules
 
-The biological rules of curation: what is curated, and how each value of a description is identified. The `curate-one` skill's prompt (`curation/skills/curate-one/SKILL.md`) repeats them, condensed, for the curator: a rule changes here, then there. The method is the one published in the PNAS 2024 SI appendix (doi:10.1073/pnas.2308776121), with the alignment of a mapping brought to 90 % and its sources widened beyond the article.
+The biological rules of curation: what is curated, and how each value of a description is identified. The `curate-one` skill's prompt (`curation/skills/curate-one/SKILL.md`) is derived from them: the same rules as instructions for the curator, with the ordered lists that make its choices reproducible. A rule changes here, then there. The method is the one published in the PNAS 2024 SI appendix (doi:10.1073/pnas.2308776121), with the alignment of a mapping brought to 90 % and its sources widened beyond the article.
 
 ## Principles
 
@@ -34,12 +34,7 @@ A description records what its publication demonstrates, never what is concluded
 
 Each value — accessions, coordinates, generic names, mappings — is right: the publication determines it, with no doubt and no judgement call. Where no value can be right, because the publication does not determine it or its authors err or contradict themselves, a value that is not wrong is recorded instead: one the publication supports and that can be defended. Such a value is not an error. A value that was never verified is wrong.
 
-Each value comes from the first tier that gives it, in the tier lists below, ordered from the most direct to the most inferred. The tier lists of the entry and of the mappings apply to human and viral interactors alike.
-
-- A tier whose case does not apply, or that gives no value, passes to the next: a UniProt accession the publication gives that is not in the database passes to entry tier `reference`.
-- A tier that would give a value the rules forbid — a human entry outside the Swiss-Prot human reference proteome, a TrEMBL entry where Swiss-Prot fits — gives no value, and passes to the next.
-- When two sources of the publication disagree, the value of the earlier tier is used; within one tier, the curator chooses by judgement.
-- When a tier leaves several values equally supported, and nothing in the publication breaks the tie, the curator chooses one that is not wrong.
+Where the publication gives a value in several ways, the most direct is used: what it writes, before what is inferred from it. When two sources of the publication disagree, the more direct one is used. When nothing in the publication decides between values equally supported, the curator chooses one that is not wrong.
 
 ## The interactors
 
@@ -49,19 +44,13 @@ The interactor is what the experiment shows interacting, never its construct: a 
 
 The host protein must be human and wild type, and the viral protein wild type: this requires checking cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification — a phosphorylation, an acetylation, a glycosylation — changes no residue: the protein is still wild type.
 
-A human interactor's entry is of the Swiss-Prot human reference proteome. A viral interactor's entry is the entry of the publication's strain, or the closest entry of the same virus when UniProt does not have the strain's entry: an entry of another virus, however close its sequence, is wrong. When the entry is of another strain than the publication's, the publication's strain is written in the description note. Swiss-Prot is preferred to TrEMBL whenever both fit. Between an entry built in a laboratory — a fusion with a reporter, a chimera of two strains — and a natural protein's entry, the natural one is taken whenever it fits.
+A human interactor's entry is the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), the Swiss-Prot entry of the same protein is taken. Where the human proteome has several entries for the protein, the curator chooses by judgement.
 
-Entry tiers:
+A viral interactor's entry is the entry of the current UniProt release that records the protein the publication tested as exactly as possible, always among the entries of its virus: an entry of another virus is wrong, however close its sequence.
 
-1. `accession`: when the publication gives a UniProt accession, its current entry.
-2. `reference`: when the publication gives another identifier or a name — a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct, a human gene name, a viral protein with its strain — the current entry it designates.
-3. `sequence`: when the protein's sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the current entry closest to it by sequence, of the same virus for a viral protein. The whole sequence of the protein is aligned, never a part of it such as a mapping.
-4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein.
-5. `best-effort`: in any other case, any way possible.
+What the publication gives decides, from the most direct evidence to the least: the UniProt accession it gives; an entry with exactly the sequence it gives, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct); an entry of the strain it names; an entry of the virus whose sequence is close to the one it used. The sequence comes before the strain because it is what was tested, while a strain is a name for it; a sequence that is only similar comes after the strain.
 
-With no entry even at tier `best-effort`, UniProt having the protein of no strain of that virus, the pair is not kept: the human identifier comes from the Swiss-Prot human reference proteome, and the viral protein is identified in UniProt.
-
-In a high-throughput publication, an exception to the tier order: the entry is assigned from the rawest data available (e.g. ORF sequences), by alignment.
+Where several entries record the protein equally well, a Swiss-Prot entry is preferred to a TrEMBL one, and a natural protein's entry to one built in a laboratory (a fusion with a reporter, a chimera of two strains). When the entry is of another strain than the publication's, the publication's strain is written in the description note.
 
 ## The generic name
 
@@ -75,12 +64,7 @@ On one snapshot of an entry, one generic name per region and one region per gene
 
 A mature protein is an interactor with coordinates, cleaved from a polyprotein (DENV1 NS5 = `B5AGU1[2494-3392]`) or from a protein cleaved into subunits (SARS-CoV-2 S1 = `P0DTC2[14-685]`, influenza HA2 = `Q8QPL1[347-568]`): the entry of the protein it is cleaved from, with the start and stop of the mature protein on it. Two mature proteins of one cleaved protein are two interactors. A mature protein always takes precedence over a mapping.
 
-Coordinates tiers:
-
-1. `publication`, for viral mature proteins only: the boundaries the publication gives, only when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected).
-2. `annotation`: when the entry has a chain, peptide or propeptide feature for the mature protein, that feature.
-3. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
-4. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
+The coordinates of a mature protein are the boundaries the publication gives, when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected). Otherwise they are those of UniProt's annotation of the entry, its chain, peptide or propeptide feature for the mature protein, then those of the mature peptide feature of the entry's GenBank or RefSeq record. When none gives them, they are established as well as possible, for instance from the chain of another strain's entry, carried over by alignment.
 
 ## The mapping <a id="mapping"></a>
 
@@ -92,13 +76,14 @@ A mapping belongs to one side of one description, so to its method. A descriptio
 
 A mapping is the sequence used in the experiment, or as close to it as possible, never adapted to UniProt: the downstream work uses these sequences.
 
-Mapping tiers:
+The sequence of a mapping comes from the most direct source the publication offers:
 
-1. `written`: when the publication writes the sequence, in its text, a figure, a table or a supplementary file, that sequence.
-2. `coordinates`: when the publication gives coordinates on its own sequence (its strain, its clone), the subsequence at those coordinates, from UniProt or another database.
-3. `other-numbering`: when the publication gives coordinates on another sequence it names (a reference strain, a numbering it states), the region they designate on that sequence, carried over to the publication's sequence when it is known, otherwise the subsequence of that other sequence.
-4. `construct`: when the publication names a construct without coordinates — a deletion mutant, primers, a commercial or deposited construct, a construct of a cited publication — the subsequence of the publication's sequence within the boundaries the construct's own record gives: the primers, the supplier, the plasmid record, the cited publication.
-5. `best-effort`: in any other case, any way possible that gives the sequence the construct carried.
+- the sequence the publication writes, in its text, a figure, a table or a supplementary file;
+- the coordinates it gives on its own sequence (its strain, its clone): the subsequence at those coordinates, from UniProt or another database;
+- the coordinates it gives on another sequence it names (a reference strain, a numbering it states): the region they designate, carried over to the publication's sequence when it is known, otherwise taken on that other sequence;
+- a construct it names without coordinates (a deletion mutant, primers, a commercial or deposited construct, a construct of a cited publication): the subsequence of the publication's sequence within the boundaries the construct's own record gives, the primers, the supplier, the plasmid record or the cited publication.
+
+When none of these gives it, the sequence the construct carried is established as well as possible.
 
 A mapping's residues that are not on its interactor are kept: a tag, a linker, or the protein's own residues outside the interactor, such as the initiator methionine before a mature protein or residues of the cleaved protein past its end. These extra end residues are named `nter` (at the mapping's start) and `cter` (at its end).
 

@@ -54,7 +54,7 @@ A description records what its publication demonstrates, never what is concluded
 
 Each value (accessions, coordinates, generic names, mappings) is right: the publication determines it, with no doubt and no judgement call. Where no value can be right (the publication does not determine it, or its authors err or contradict themselves), record one that is not wrong: supported by the publication and defensible. A value that was never verified is wrong.
 
-Each value comes from the first tier that gives it, in the tier lists, ordered from the most direct to the most inferred. The tier lists of the entry and of the mappings apply to human and viral interactors alike. A tier whose case does not apply, or that gives no value, passes to the next: a UniProt accession the publication gives that is not in the database passes to entry tier `reference`. A tier that would give a value the criteria forbid (a human entry outside the Swiss-Prot human reference proteome, a TrEMBL entry where Swiss-Prot fits) gives no value, and passes to the next.
+The choices below that can be made several ways are made by a tier list: a numbered list read in order, where the first tier that gives a value decides.
 
 When two sources of the publication disagree, use the value of the earlier tier; within one tier, choose by judgement. When a tier leaves several values equally supported, and nothing in the publication breaks the tie, choose one that is not wrong.
 
@@ -68,19 +68,27 @@ When the publication names only a protein family or a complex (e.g. "Sec61", "14
 
 The host protein must be human and wild type, and the viral protein wild type: check cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification (a phosphorylation, an acetylation, a glycosylation) changes no residue: the protein is still wild type.
 
-A human interactor's entry is of the Swiss-Prot human reference proteome. A viral interactor's entry is the entry of the publication's strain, or the closest entry of the same virus when UniProt does not have the strain's entry: an entry of another virus, however close its sequence, is wrong. When the entry is of another strain than the publication's, write the publication's strain in the description note. Swiss-Prot over TrEMBL whenever both fit. Between an entry built in a laboratory (a fusion with a reporter, a chimera of two strains) and a natural protein's entry, take the natural one whenever it fits.
+A human interactor's entry is the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), take the Swiss-Prot entry of the same protein. Where the human proteome has several entries for the protein, choose by judgement.
 
-Entry tiers:
+A viral interactor's entry is an entry of the publication's virus: an entry of another virus is wrong, however close its sequence.
+
+Viral entry tiers, which give the candidates:
 
 1. `accession`: when the publication gives a UniProt accession, its current entry.
-2. `reference`: when the publication gives another identifier or a name (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct, a human gene name, a viral protein with its strain), the current entry it designates.
-3. `sequence`: when the protein's sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the current entry closest to it by sequence, of the same virus for a viral protein. The whole sequence of the protein is aligned, never a part of it such as a mapping.
-4. `virus`: when the strain of a viral protein is not given and its sequence is not known, the Swiss-Prot entry of the virus for that protein.
+2. `exact`: when the publication gives the protein's whole sequence, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct), the entries with exactly that sequence.
+3. `strain`: when the publication names the strain, the entries of that strain.
+4. `close`: when the protein's whole sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the entries of the virus at least 90 % identical to it.
 5. `best-effort`: in any other case, any way possible.
 
-With no entry at tier `best-effort` (UniProt has the protein of no strain of that virus), the pair is not kept, by the criteria that the human identifier is from the Swiss-Prot human reference proteome and the viral protein is identified in UniProt.
+Among several candidates, the first rule that separates them:
 
-In a high-throughput publication, an exception to the tier order: the entry is assigned from the rawest data available (e.g. ORF sequences), by alignment.
+1. a Swiss-Prot entry before a TrEMBL one;
+2. a natural protein's entry before one built in a laboratory (a fusion with a reporter, a chimera of two strains);
+3. the closest to the protein's sequence, when it is known;
+4. the whole protein before a fragment;
+5. the first accession in alphabetical order.
+
+When the entry is of another strain than the publication's, write the publication's strain in the description note.
 
 ## Generic name
 
@@ -133,10 +141,10 @@ The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.
 
 - `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `affinity` for AP-MS, `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
-- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `virus`).
+- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`).
 - `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
-- `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `sequence`).
+- `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tiers `exact` and `close`).
 - `uv run ./database/scripts/read.py names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
 - `uv run ./database/scripts/mapping.py <accession>[:<start>-<stop>] <sequence>...`: the mapping sequences of one interactor, extra end residues in lowercase, aligned exactly as the write will check them.
 - `uv run ./database/scripts/read.py sql "<query>"`: read-only SQL, the last resort; the query bounds its own rows and columns, and an output past 10 kB is cut.
