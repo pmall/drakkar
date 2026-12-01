@@ -23,11 +23,11 @@ The review is worth what the reviewers do: making them work well is your job. Re
 
 ## Review
 
-1. **Review**: one `reviewer` agent per publication, a few at a time, each started at xhigh effort, unless the user's message names another effort for this review, sent only `dir: <batch>/<pmid>`, `pmid: <pmid>`. It replies `<pmid>: nothing wrong`, or one line per wrong thing, those left out first: the pair or the fragment left out, or the description, then what is wrong, why, and where in the publication. Without a reply, run it once more; still without one, the publication is not reviewed.
+1. **Review**: one `reviewer` agent per publication, a few at a time, each started at xhigh effort, unless the user's message names another effort for this review, sent only `dir: <batch>/<pmid>`, `pmid: <pmid>`. It replies `<pmid>: nothing wrong`, or one line per wrong thing, those left out first: the pair or the fragment left out, or the description, then what is wrong, why, and where in the publication. A publication whose reviewer gives no reply, even run again, is not reviewed.
 
 2. **Check**: each wrong thing a reviewer reports, at the place in the publication it names, and at the place the curation's choice rests on, as the publication note or the description's note names it: true only when the publication proves the curation wrong, false otherwise. An ambiguous case is not wrong: where the publication supports the curation as well as the reviewer (its sources disagree, or it can be read either way), the curator has settled it, and the finding is false.
 
-3. **Reply**: the publications reviewed and how many have nothing wrong; each wrong thing found true, with its publication, what it is about (the pair or the fragment left out, or the description), why and where; each found false, in one line with why; the publications not reviewed; the reviewers resumed, with why; from the agents' replies, the tool errors.
+3. **Reply**: the publications reviewed and how many have nothing wrong; each wrong thing found true, with its publication, what it is about (the pair or the fragment left out, or the description), why and where; each found false, in one line with why; the publications not reviewed; what went wrong on the way (the reviewers resumed, the tool errors).
 
 ## Fixes
 
@@ -36,7 +36,7 @@ Only those the user asks for, as the user directs. A fix first corrects the publ
 **Not committed**: the corrected files are the curation. `curation.txt` and the description notes explain the corrected choices, as a curator's would. Then, as for the batch's curation:
 
 1. **Merge**: `cat <batch>/*/descriptions.jsonl > <batch>/descriptions.jsonl`, then `uv run ./curation/scripts/notes.py <batch>`, which writes `<batch>/publications.jsonl` from the publications' `curation.txt`.
-2. **Dry run**: `uv run ./database/scripts/batch.py <batch>` applies and checks everything in one transaction, then rolls it back; report its refused rows and errors as they are.
+2. **Dry run**: `uv run ./database/scripts/batch.py <batch>`; report its refused rows and errors as they are.
 3. **Commit**, only when the user asks for it: `uv run ./database/scripts/batch.py <batch> --author "$(cat <batch>/author.txt)" --commit`.
 
 **Committed**: Drakkar keeps every note it holds. A write adds a new version to a revised description and a new note on top of the publication's notes, dated by the write: so each fix writes only its own log (what it changes, why, where in the publication), never the whole note rewritten with the correction.

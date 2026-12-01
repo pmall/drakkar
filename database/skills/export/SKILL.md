@@ -57,7 +57,7 @@ The species of a viral interactor is given by the deepest taxon at or above its 
 
 ## The export
 
-`uv run ./database/scripts/export.py database/generic/ <datadir>/exports/run<name>/ --run <id>`, a folder per cut run, named after it (`exports/run87/`). Read-only on the database, it refuses to write anything while `database/generic/` is not in step. It writes six datasets, each as a `.tsv` and an `.xlsx` file named after the cut run (`descriptions_vh_run87.tsv`): `descriptions_hh`, `descriptions_vh`, `interactors_human` (each human Swiss-Prot entry of the latest release with its names and sequence), `interactors_viral` (each viral interactor with its names and sequence), `mappings_h` and `mappings_v`; it prints the runs exported and the lines of each, then checks the files, read back, against each other and against the database: the numbers (human Swiss-Prot entries = lines of `interactors_human`; live descriptions = exported + left out, a human interactor not up to date; mappings = lines + merged in homodimers), then `ok` or the failures, with an error.
+`uv run ./database/scripts/export.py database/generic/ <datadir>/exports/run<name>/ --run <id>`, a folder per cut run, named after it (`exports/run87/`). Read-only on the database, it refuses to write anything while `database/generic/` is not in step. It writes the six datasets, each as a `.tsv` and an `.xlsx` file named after the cut run (`descriptions_vh_run87.tsv`), prints the runs exported and the lines of each, then checks the files, read back, against each other and against the database: its numbers, then `ok` or the failures, with an error.
 
 ## Reply
 
