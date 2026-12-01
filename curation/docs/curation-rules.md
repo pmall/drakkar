@@ -62,11 +62,9 @@ On one snapshot of an entry, one generic name per region and one region per gene
 
 ## The mature protein
 
-A mature protein is a UniProt entry with a start and a stop on its sequence. It is the interactor that records a cleaved protein: a protein of a polyprotein, or a subunit of a protein (DENV1 NS5 = `B5AGU1[2494-3392]`, SARS-CoV-2 S1 = `P0DTC2[14-685]`).
+Many viral proteins are made as a larger protein that is then cleaved: a polyprotein into its proteins, or a protein such as the SARS-CoV-2 spike into S1 and S2. Drakkar records each cleaved protein as a mature protein: the UniProt entry it is cleaved from, with its start and stop on that entry's sequence (DENV1 NS5 = `B5AGU1[2494-3392]`).
 
-The interactor is the protein the publication tested, at its most precise: a mature protein covers the smallest cleaved protein that contains what was tested. Recording a polyprotein, or a whole protein, where the publication tested one of its cleaved proteins is wrong.
-
-When what the publication tested spans several cleaved proteins, a mature protein covers them together only when they make sense biologically as one protein: a protein cleaved into subunits makes sense whole, a polyprotein never does.
+A publication that tested a cleaved protein, or a part of one, is curated on that cleaved protein and not on the whole protein: an interaction of the receptor-binding domain of the spike is an interaction of S1. Occasionally a publication tests several adjacent cleaved proteins as one protein, such as a protease with its cofactor; they are then recorded as a single mature protein, when that makes sense biologically.
 
 The coordinates of a mature protein are the boundaries the publication gives, when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected). Otherwise they are those of UniProt's annotation of the entry, its chain, peptide or propeptide feature for the mature protein, then those of the mature peptide feature of the entry's GenBank or RefSeq record. When none gives them, they are established as well as possible, for instance from the chain of another strain's entry, carried over by alignment.
 

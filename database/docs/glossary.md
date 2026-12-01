@@ -32,7 +32,7 @@ One meaning per word, used everywhere: docs, code, reports and conversations. Wh
 | Taxon | A node of the NCBI taxonomy (`taxon`). A snapshot has one (`proteins.ncbi_taxon_id`), which can be missing from the taxonomy when UniProt is ahead of NCBI. |
 | Species | The NCBI taxon of rank species at or above a protein's taxon. For a viral protein: the virus. |
 | Polyprotein | A viral protein cleaved into several mature proteins. |
-| Mature protein | A viral UniProt entry with a start and a stop on its sequence: the interactor that records a cleaved protein, a protein of a polyprotein or a subunit of a protein (e.g. DENV1 NS5 = `B5AGU1[2494-3392]`). |
+| Mature protein | A viral UniProt entry with a start and a stop on its sequence: it records a cleaved protein, a protein released by the cleavage of a polyprotein or of another protein (e.g. DENV1 NS5 = `B5AGU1[2494-3392]`). |
 
 ## Descriptions
 

@@ -100,11 +100,11 @@ On one snapshot of an entry, one generic name per region and one region per gene
 
 ## Mature protein
 
-A mature protein is a UniProt entry with a start and a stop on its sequence. It is the interactor that records a cleaved protein: a protein of a polyprotein, or a subunit of a protein. Two mature proteins of one entry are two interactors.
+A mature protein is a UniProt entry with a start and a stop on its sequence. It records a cleaved protein: a protein released by the cleavage of a polyprotein or of another protein.
 
-A mature protein covers the smallest cleaved protein that contains what the publication tested.
+When what the publication tested lies within a cleaved protein, the interactor is that cleaved protein, not the whole protein it is cleaved from.
 
-When what the publication tested spans several cleaved proteins, a mature protein covers them together, from the start of the first to the stop of the last, only when they make sense biologically as one protein. A protein cleaved into subunits makes sense whole; a polyprotein never does.
+A mature protein normally records one cleaved protein. It may span several adjacent cleaved proteins when the publication tested them as one protein and that protein makes sense biologically: an intermediate that is not yet cleaved, or cleaved proteins that work as one unit. The mature protein then runs from the start of the first to the stop of the last.
 
 Coordinates tiers:
 
