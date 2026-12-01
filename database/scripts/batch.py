@@ -32,7 +32,7 @@ args = parser.parse_args()
 try:
     with connect() as conn:
         text, ok = batch(conn, args.dir, author=args.author, commit=args.commit)
-except ValueError as e:  # a file that cannot be read, or a stable ID given twice
+except ValueError as e:  # a file that cannot be read, a stable ID or a publication twice
     sys.exit(str(e))
 print(text)
 sys.exit(0 if ok else 1)

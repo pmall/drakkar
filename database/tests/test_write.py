@@ -12,10 +12,16 @@ from database.write import (
     Revision,
     add_descriptions,
     live_revisions,
+    precurate,
     revise_descriptions,
-    update_publications,
     write_batch,
 )
+
+
+def update_publications(conn, updates, **options):
+    """Publication updates alone, as a batch writes them."""
+    return write_batch(conn, [], [], updates, **options)
+
 
 SARS = 22046132  # Q6VA95 `N` carried by EY73D2C965 and EYF737084C
 OBSOLETE = 10777214  # its human interactor Q16635 on an obsolete snapshot
@@ -331,25 +337,15 @@ def test_publication_note_goes_first(conn):
 PENDING = 990000001
 
 
-def _pending(conn) -> None:
-    """A new vh run with one `pending` publication, `PENDING`."""
+def _pending(conn) -> int:
+    """A new vh run, whose ID is returned, with one `pending` publication, `PENDING`."""
     run_id = conn.execute(
         "INSERT INTO runs (type, name) VALUES ('vh', '99') RETURNING id"
     ).fetchone()[0]
     conn.execute("INSERT INTO publications (pmid) VALUES (%s)", (PENDING,))
     conn.execute("INSERT INTO associations (run_id, pmid) VALUES (%s, %s)", (run_id, PENDING))
     conn.commit()
-
-
-@pytest.mark.parametrize("state", ["selected", "discarded"])
-def test_precuration_moves_a_pending_publication_undated(conn, state):
-    _pending(conn)
-    update = PublicationUpdate(PENDING, state, f"{state.upper()} co-IP of NS1 with TRIM25")
-    assert update_publications(conn, [update], author="haiku", commit=True).committed
-    row = conn.execute(
-        "SELECT state, ai_pass_at, annotation FROM associations WHERE pmid = %s", (PENDING,)
-    ).fetchone()
-    assert row == (state, None, f"[{today(conn)}, haiku] {state.upper()} co-IP of NS1 with TRIM25")
+    return run_id
 
 
 def test_a_pending_publication_cannot_be_curated(conn):
@@ -363,6 +359,50 @@ def test_a_selected_publication_cannot_be_discarded(conn):
     outcome = update_publications(conn, [PublicationUpdate(SELECTED, "discarded", "DISCARDED")])
     assert not outcome.ok
     assert "is selected: it can become selected or curated, not discarded" in str(outcome.problems)
+
+
+def test_a_publication_twice_is_refused(conn):
+    """The second row would pass as a curation of the publication the first one selected."""
+    run_id = _pending(conn)
+    update = PublicationUpdate(PENDING, "selected", "SELECTED co-IP of NS1 with TRIM25")
+    with pytest.raises(ValueError, match=f"rows 1 and 2: publication {PENDING} twice"):
+        precurate(conn, run_id, [update, update])
+    with pytest.raises(ValueError, match=f"rows 1 and 2: publication {PENDING} twice"):
+        write_batch(conn, [], [], [update, update])
+
+
+@pytest.mark.parametrize("state", ["selected", "discarded"])
+def test_precuration_moves_the_pending_publications_of_a_run_undated(conn, state):
+    run_id = _pending(conn)
+    update = PublicationUpdate(PENDING, state, f"{state.upper()} co-IP of NS1 with TRIM25")
+    assert precurate(conn, run_id, [update], author="haiku", commit=True).committed
+    row = conn.execute(
+        "SELECT state, ai_pass_at, annotation FROM associations WHERE pmid = %s", (PENDING,)
+    ).fetchone()
+    assert row == (state, None, f"[{today(conn)}, haiku] {state.upper()} co-IP of NS1 with TRIM25")
+
+
+def test_a_precuration_missing_a_pending_publication_is_refused(conn):
+    run_id = _pending(conn)
+    with pytest.raises(ValueError, match=f"run 99: 1 pending publications missing: {PENDING}"):
+        precurate(conn, run_id, [], commit=True)
+
+
+def test_a_precuration_with_a_publication_not_pending_in_the_run_is_refused(conn):
+    run_id = _pending(conn)
+    updates = [
+        PublicationUpdate(PENDING, "selected", "SELECTED co-IP of NS1 with TRIM25"),
+        PublicationUpdate(SELECTED, "selected", "SELECTED co-IP of NS1 with TRIM25"),
+    ]
+    with pytest.raises(ValueError, match=f"1 publications not pending in the run: {SELECTED}"):
+        precurate(conn, run_id, updates, commit=True)
+    state = conn.execute("SELECT state FROM associations WHERE pmid = %s", (PENDING,)).fetchone()
+    assert state == ("pending",)
+
+
+def test_a_precuration_of_no_vh_run_is_refused(conn):
+    with pytest.raises(ValueError, match="no vh run has the ID 0"):
+        precurate(conn, 0, [])
 
 
 def test_publication_note_is_taken_as_written(conn):

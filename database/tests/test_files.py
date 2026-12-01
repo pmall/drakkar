@@ -189,16 +189,27 @@ def test_batch_script_writes_descriptions_and_a_publication(dbname, tmp_path: Pa
     assert done.returncode == 0 and "2 rows, 2 applied: committed" in done.stdout, done.stdout
 
 
-def test_publications_script_names_the_author(conn, tmp_path: Path):
+def test_precurate_script_writes_a_run_whole_and_names_the_author(conn, tmp_path: Path):
+    run_id = conn.execute(
+        "INSERT INTO runs (type, name) VALUES ('vh', '99') RETURNING id"
+    ).fetchone()[0]
+    for pmid in (990000001, 990000002):
+        conn.execute("INSERT INTO publications (pmid) VALUES (%s)", (pmid,))
+        conn.execute("INSERT INTO associations (run_id, pmid) VALUES (%s, %s)", (run_id, pmid))
+    conn.commit()
     path = tmp_path / "publications.jsonl"
-    row = {"pmid": SELECTED, "state": "curated", "note": "CURATED: co-IP of P with NEDD4"}
+    row = {"pmid": 990000001, "state": "selected", "note": "SELECTED co-IP of P with NEDD4"}
     path.write_text(json.dumps(row) + "\n")
-    done = run("publications", str(path), "--author", "pmall", "--commit")
-    assert done.returncode == 0 and "committed" in done.stdout, done.stdout + done.stderr
-    query = "SELECT annotation, current_date::text FROM associations WHERE pmid = %s"
-    note, today = conn.execute(query, (SELECTED,)).fetchone()
+    missing = run("precurate", str(run_id), str(path), "--commit")
+    assert missing.returncode == 1 and "1 pending publications missing: 990000002" in missing.stderr
+    row = {"pmid": 990000002, "state": "discarded", "note": "DISCARDED a review"}
+    path.write_text(path.read_text() + json.dumps(row) + "\n")
+    done = run("precurate", str(run_id), str(path), "--author", "pmall", "--commit")
+    assert done.returncode == 0 and "2 rows, 2 applied: committed" in done.stdout, done.stderr
+    query = "SELECT state, annotation, current_date::text FROM associations WHERE pmid = 990000001"
+    state, note, today = conn.execute(query).fetchone()
     conn.rollback()
-    assert note.startswith(f"[{today}, pmall] CURATED: co-IP of P with NEDD4")
+    assert (state, note) == ("selected", f"[{today}, pmall] SELECTED co-IP of P with NEDD4")
 
 
 def test_batch_script_writes_the_files_of_a_diff(conn, tmp_path: Path):

@@ -1,5 +1,5 @@
 r"""The files of a pass, and the functions that write them to Drakkar or diff them against it:
-`add`, `revise`, `publications`, `batch` and `diff`, run by the scripts of the same names
+`add`, `revise`, `precurate`, `batch` and `diff`, run by the scripts of the same names
 (`database/scripts/`), which describe them.
 
 Descriptions and publication states are written only through these functions, from files. Without
@@ -42,7 +42,9 @@ it gives what a merged duplicate was decided to become), `note`. One line, wrapp
 Publications (`*.jsonl`), one line per publication whose state or note changes, a
 `PublicationUpdate`: `pmid` (a number), `state` (`selected`, `curated` or `discarded`), `note`.
 A `pending` publication becomes `selected` or `discarded` (a pre-curation), a `selected` or
-`curated` one `selected` or `curated` (a curation pass).
+`curated` one `selected` or `curated` (a curation pass). A write gives a publication once. A run
+is pre-curated whole: its pre-curation is refused unless its files hold every `pending` publication
+of the run, and no other.
 
     {"pmid": 35939498, "state": "curated", "note": "CURATED ..."}
 """
@@ -54,6 +56,7 @@ from typing import Any, cast
 
 import psycopg
 
+from database import write
 from database.diff import diff_descriptions
 from database.write import (
     Description,
@@ -64,7 +67,6 @@ from database.write import (
     Revision,
     add_descriptions,
     revise_descriptions,
-    update_publications,
     write_batch,
 )
 
@@ -345,11 +347,14 @@ def revise(conn: psycopg.Connection, paths: Sequence[Path], *, commit: bool) -> 
     return _write(read_revisions, revise_descriptions, conn, paths, commit=commit)
 
 
-def publications(
-    conn: psycopg.Connection, paths: Sequence[Path], *, author: str, commit: bool
+def precurate(
+    conn: psycopg.Connection, run: int, paths: Sequence[Path], *, author: str, commit: bool
 ) -> tuple[str, bool]:
-    """Writes the publication states and notes of the files, `author` the notes' author."""
-    return _write(read_publications, update_publications, conn, paths, author=author, commit=commit)
+    """Pre-curates a vh run, given by its ID, whole, from the publications of the files, `author`
+    the notes' author."""
+    rows = read_publications(paths)
+    outcome = write.precurate(conn, run, [item for _, item in rows], author=author, commit=commit)
+    return report(outcome, [where for where, _ in rows]), outcome.ok
 
 
 def batch(

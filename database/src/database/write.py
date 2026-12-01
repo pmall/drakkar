@@ -1,7 +1,7 @@
 """Write descriptions and publication states, for the write tools (`files.py`).
 
 Three functions, one per kind of write: `add_descriptions`, `revise_descriptions`,
-`update_publications`; `write_batch` runs the three together.
+`precurate`; `write_batch` writes revisions, additions and publication updates together.
 Each writes its lists in one transaction:
 
 1. every row is applied in its own savepoint; a row with a problem is not written, and its
@@ -588,15 +588,14 @@ def revise_descriptions(
     return write_batch(conn, revisions, [], [], commit=commit)
 
 
-def _once(revisions: Sequence[Revision]) -> None:
-    """Raise `ValueError` for a stable ID given twice."""
-    seen: dict[str, int] = {}
-    for number, revision in enumerate(revisions, 1):
-        if revision.stable_id in seen:
-            raise ValueError(
-                f"rows {seen[revision.stable_id]} and {number}: {revision.stable_id} twice"
-            )
-        seen[revision.stable_id] = number
+def _once(keys: Sequence[object], what: str = "", first: int = 1) -> None:
+    """Raise `ValueError` for a key given twice: a stable ID, or the PMID of a publication
+    (`what`); rows are numbered from `first`."""
+    seen: dict[object, int] = {}
+    for number, key in enumerate(keys, first):
+        if key in seen:
+            raise ValueError(f"rows {seen[key]} and {number}: {what}{key} twice")
+        seen[key] = number
 
 
 def _removal(revision: Revision) -> bool:
@@ -640,17 +639,50 @@ def _dated(cur: Any, note: str, author: str = "") -> str:
     return f"[{header}] {note.strip()}"
 
 
-def update_publications(
+def precurate(
     conn: psycopg.Connection,
+    run: int,
     updates: Sequence[PublicationUpdate],
     *,
     author: str = "",
     commit: bool = False,
 ) -> Outcome:
-    """Set the state of publications of vh runs at the end of a pass, a pre-curation or a curation
-    (`_publication`), the note of the pass, after its date and its author (optional), first in
-    their notes."""
-    return write_batch(conn, [], [], updates, author=author, commit=commit)
+    """Pre-curate a vh run, given by its ID, whole: each of its `pending` publications becomes
+    `selected` or `discarded` (`_publication`), with the note of the pass, after its date and its
+    author (optional). The updates are the `pending` publications of the run, each once, and no
+    other (`_whole_run`): otherwise `ValueError`, nothing written."""
+    _once([update.pmid for update in updates], "publication ")
+
+    def apply(cur: Any) -> Applied:
+        _whole_run(cur, run, updates)
+        return _apply_rows(cur, updates, lambda cur, update: _publication(cur, update, author))
+
+    return _write(conn, commit, apply)
+
+
+LISTED = 20  # the PMIDs a refusal lists, at most
+
+
+def _whole_run(cur: Any, run: int, updates: Sequence[PublicationUpdate]) -> None:
+    """Raise `ValueError` unless the updates are the `pending` publications of a vh run, all of
+    them and no other: a run is pre-curated whole, none of its publications left `pending`."""
+    cur.execute("SELECT type, name FROM runs WHERE id = %s", (run,))
+    if (found := cur.fetchone()) is None or found[0] != "vh":
+        raise ValueError(f"no vh run has the ID {run}")
+    cur.execute("SELECT pmid FROM associations WHERE run_id = %s AND state = 'pending'", (run,))
+    pending = {pmid for (pmid,) in cur.fetchall()}
+    given = {update.pmid for update in updates}
+    problems = [
+        f"{len(pmids)} {what}: {', '.join(map(str, sorted(pmids)[:LISTED]))}"
+        + (f", … {len(pmids) - LISTED} more" if len(pmids) > LISTED else "")
+        for what, pmids in (
+            ("pending publications missing", pending - given),
+            ("publications not pending in the run", given - pending),
+        )
+        if pmids
+    ]
+    if problems:
+        raise ValueError(f"not the pre-curation of run {found[1]}: " + "; ".join(problems))
 
 
 # --- A batch ------------------------------------------------------------------------------------
@@ -668,11 +700,12 @@ def write_batch(
     """Write a batch in one transaction, in this order: the revisions and removals, the new
     descriptions, the publication updates, their notes after their date and their author
     (optional). Every invariant is checked once, on the result, so a row can rely on an earlier
-    one (an addition on a rename).
+    one (an addition on a rename). A stable ID is revised once, and a publication updated once.
 
     Rows are numbered across the three lists, in that order.
     """
-    _once(revisions)
+    _once([revision.stable_id for revision in revisions])
+    _once([update.pmid for update in updates], "publication ", len(revisions) + len(additions) + 1)
 
     def publication(cur: Any, update: PublicationUpdate) -> str:
         return _publication(cur, update, author)
