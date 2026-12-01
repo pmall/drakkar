@@ -72,7 +72,9 @@ The coordinates of a mature protein are the boundaries the publication gives, wh
 
 The interactor is identified first — the whole protein, or the mature protein the mapping belongs to — then the mapping within it: the part of the interactor the bait or prey construct carried.
 
-A mapping is a strict subsequence of its interactor, never the whole of it, except when a publication tests many lineages of one protein, none with its own UniProt entry: one entry is chosen for all of them, and each lineage's full-length sequence is a mapping. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+A mapping is a part of its interactor, of at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+
+There is one exception. UniProt does not hold every lineage, genotype or variant of a viral protein: those a publication tests without an entry of their own are recorded on the entry chosen for the protein, sometimes several on the same one. The whole sequence of each is then written as a mapping, so that the sequence tested is not lost, and the description note names it.
 
 A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 

@@ -117,7 +117,9 @@ Coordinates tiers:
 
 Identify the interactor first (the whole protein, or the mature protein the mapping belongs to), then the mapping within it: the part of the interactor the bait or prey construct carried.
 
-A mapping is a strict subsequence of its interactor, never the whole of it, except when a publication tests many lineages of one protein, none with its own UniProt entry: one entry is chosen for all of them, and each lineage's full-length sequence is a mapping. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+A mapping is a part of its interactor. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+
+Sometimes a publication tests a lineage, a genotype or a variant of a protein that has no UniProt entry of its own. It is recorded on the entry chosen for the protein, where several such forms may land together. The whole sequence of each form is then a mapping: it keeps the trace of the sequence tested, which the entry does not hold. The description note names each form. This is the only case where a mapping is the whole of its interactor.
 
 A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 
