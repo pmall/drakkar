@@ -50,7 +50,7 @@ Any experiment in which the method detects the bait bound to the prey is evidenc
 
 Scope: virus–human (vh) protein–protein interactions.
 
-A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails.
+A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails. The publication note gives the reasons pairs were not kept, not their list.
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 
@@ -82,8 +82,7 @@ Viral entry tiers, which give the candidates:
 2. `exact`: when the publication gives the protein's whole sequence, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct), the entries with exactly that sequence.
 3. `strain`: when the publication names the strain, the entries of that strain.
 4. `close`: when the protein's whole sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the entries of the virus at least 90 % identical to it.
-5. `virus`: when neither the sequence nor the strain gives an entry, the entries of the virus for that protein.
-6. `best-effort`: in any other case, any way possible.
+5. `best-effort`: in any other case, the entries of the virus for that protein.
 
 Viral entry tie list: among several candidates, the first rule that separates them decides.
 
@@ -154,7 +153,7 @@ The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.
 
 - `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
-- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`, `virus`).
+- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`, `best-effort`).
 - `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
 - `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tiers `exact` and `close`).
