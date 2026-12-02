@@ -312,8 +312,11 @@ def jats_supplements(xml: bytes) -> list[Supplement]:
     def caption(node: _Element) -> str:
         return " ".join(_text(c) for c in node if tag_name(c) in ("label", "caption"))
 
-    for el in root.iter("{*}supplementary-material", "{*}inline-supplementary-material"):
-        for node in [el, *el.iter("{*}media")]:
+    # A file is listed by a supplementary material, by a media in one, or by a media of its own,
+    # in no material (the files of an "Additional files" or "Source data" section).
+    materials = ("{*}supplementary-material", "{*}inline-supplementary-material")
+    for el in root.iter(*materials, "{*}media"):
+        for node in [el] if tag_name(el) == "media" else [el, *el.iter("{*}media")]:
             name = node.get(XLINK)
             if name and name not in found:
                 # The caption of the material, or of its file (Nature's: `media/caption`).

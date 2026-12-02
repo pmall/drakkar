@@ -262,6 +262,7 @@ BLOCKS = {
     "fig",
     "table-wrap",
     "supplementary-material",
+    "media",
     "boxed-text",
     "disp-formula",
     "def-list",
@@ -351,7 +352,7 @@ def _jats(
                 yield _figure(graphics, None)
             for foot in child.iter("{*}table-wrap-foot"):
                 yield _fill(etree.Element("p"), foot)
-        elif tag == "supplementary-material":
+        elif tag in ("supplementary-material", "media"):  # a media of its own is a file too
             found = _jats_caption("p", child, "Supplementary material")
             media = child.find(".//{*}media")
             if href := child.get(XLINK) or (media.get(XLINK) if media is not None else None):

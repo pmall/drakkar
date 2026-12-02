@@ -87,6 +87,24 @@ def test_jats(tmp_path: Path):
     )
 
 
+def test_jats_media_in_no_supplementary_material(tmp_path: Path):
+    # A file listed by a media of its own is named in the text, as a supplementary material is.
+    path = tmp_path / "a.xml"
+    path.write_text(
+        '<article xmlns:xlink="http://www.w3.org/1999/xlink"><body><p>Text.</p></body><back>'
+        "<app-group><app><sec><title>Additional files</title><p> "
+        '<media xlink:href="s1.tif"><caption><p><bold>Additional file 1.</bold> A blot.</p>'
+        '</caption></media> <media xlink:href="s2.xlsx"/></p></sec></app></app-group></back>'
+        "</article>"
+    )
+    assert parse(path) == (
+        "<p>Text.</p>\n"
+        "<h4>Additional files</h4>\n"
+        "<p><b>Supplementary material.</b> Additional file 1. A blot. (file s1.tif)</p>\n"
+        "<p><b>Supplementary material.</b> (file s2.xlsx)</p>\n"
+    )
+
+
 def test_jats_formula_alternatives_and_bad_spans(tmp_path: Path):
     path = tmp_path / "a.xml"
     path.write_text(

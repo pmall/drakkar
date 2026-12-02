@@ -26,6 +26,7 @@ from curation.fetch import (
     download,
     fetch,
     http_get,
+    jats_supplements,
     pmcids,
     report_lines,
 )
@@ -131,6 +132,23 @@ def files(entries: list[dict[str, Any]]) -> list[str]:
 
 
 # The article
+
+
+def test_media_in_no_supplementary_material_is_listed():
+    # A file listed by a media of its own, in an "Additional files" or "Source data" section.
+    xml = (
+        b'<article xmlns:xlink="http://www.w3.org/1999/xlink"><body><p>Text</p>'
+        b'<supplementary-material><media xlink:href="s1.pdf"><caption><p>Review</p></caption>'
+        b"</media></supplementary-material></body><back><app-group><app><sec>"
+        b'<title>Additional files</title><p><media xlink:href="s2.tif"><caption><p>Figure S1.'
+        b'</p></caption></media><media xlink:href="s3.xlsx"/></p></sec></app></app-group>'
+        b"</back></article>"
+    )
+    assert [(s.name, s.caption) for s in jats_supplements(xml)] == [
+        ("s1.pdf", "Review"),
+        ("s2.tif", "Figure S1."),
+        ("s3.xlsx", ""),
+    ]
 
 
 def test_pmc_open_access_files(tmp_path: Path):
