@@ -46,9 +46,7 @@ The interactor is what the experiment shows interacting, never its construct: a 
 
 The host protein must be human and wild type, and the viral protein wild type: this requires checking cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification — a phosphorylation, an acetylation, a glycosylation — changes no residue: the protein is still wild type.
 
-A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), the Swiss-Prot entry of the same protein is taken. Where the human proteome has several entries for the protein, the curator chooses by judgement.
-
-A viral interactor's entry is the entry of the current UniProt release that records the protein the publication tested as exactly as possible, always among the entries of its virus: an entry of another virus is wrong, however close its sequence.
+A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), the Swiss-Prot entry of the same protein is taken. A viral interactor's entry is the entry of the current UniProt release that records the protein the publication tested as exactly as possible, always among the entries of its virus: an entry of another virus is wrong, however close its sequence.
 
 What the publication gives decides, from the most direct evidence to the least: the UniProt accession it gives; an entry with exactly the sequence it gives, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct); an entry of the strain it names; an entry of the virus whose sequence is close to the one it used; when it gives none of these, an entry of the virus for that protein. The sequence comes before the strain because it is what was tested, while a strain is a name for it; a sequence that is only similar comes after the strain.
 
@@ -58,11 +56,9 @@ A pair is not kept only when finding the entry of its human or of its viral prot
 
 ## The generic name
 
-Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. The protein takes the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. Once the protein is identified, it takes the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
 
-The names of the database are a shared list of names, used to name a protein once it is identified.
-
-One name per interactor (entry, start, stop), and one interactor per name on an entry: the database write enforces it. Consistency across entries is good but not enforced: a later pass deals with it.
+The database refuses two names for the same interactor (entry, start, stop), and the same name for two interactors of an entry. It does not check that the names agree across entries: a later pass deals with that.
 
 ## The mature protein
 
@@ -76,7 +72,7 @@ The coordinates of a mature protein are the boundaries the publication gives, wh
 
 The interactor is identified first — the whole protein, or the mature protein the mapping belongs to — then the mapping within it: the part of the interactor the bait or prey construct carried.
 
-A mapping is a part of its interactor, of at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+A mapping is a part of its interactor, of at least 4 residues: a shorter sequence is of no use. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
 There is one exception. UniProt does not hold every lineage, genotype or variant of a viral protein: when a publication tests several of one protein and they land on the same entry, they collapse into one description. The whole sequence of each is then written as a mapping, so that the sequences tested are not lost, and the description note names each.
 

@@ -54,15 +54,15 @@ A description is a bait, a prey and the method that detected their binding, reco
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 
-Each value (accessions, coordinates, generic names, mappings) is right: the publication determines it, with no doubt and no judgement call. Where no value can be right (the publication does not determine it, or its authors err or contradict themselves), record one that is not wrong: supported by the publication and defensible. A value that was never verified is wrong.
+Each value (accessions, coordinates, generic names, mappings) is right: the publication determines it, with no doubt and no judgement call. A value that was never verified is wrong.
 
-The choices below that can be made several ways are made by a tier list: a numbered list read in order, where the first tier that gives a value decides.
+The choices below that can be made several ways are made by a tier list: a numbered list read in order, where the first tier that gives a value decides. When two sources of the publication disagree, use the value of the earlier tier.
 
-When two sources of the publication disagree, use the value of the earlier tier. When the rules do not allow to clearly choose a value, choose one that is not wrong.
+Where no value can be right, because the publication does not determine it, its authors make a mistake or contradict themselves, or the rules do not clearly choose, record one that is not wrong: supported by the publication and defensible.
 
 ## Interactor
 
-Each interactor is a UniProt entry, of the current UniProt release in the database. A human interactor is always its whole protein. A viral interactor is a whole protein or a mature protein.
+Each interactor is a UniProt entry, of the current UniProt release in the database. A human interactor is always its whole protein. A viral interactor is a whole protein or a mature protein, a part of an entry (see Mature protein).
 
 The interactor is what the experiment shows interacting, never its construct: a tag (GFP, FLAG, HA, GST fusions…) or a truncation leaves it the same, wild-type protein.
 
@@ -70,7 +70,7 @@ When the publication names only a protein family or a complex (e.g. "Sec61", "14
 
 The host protein must be human and wild type, and the viral protein wild type: check cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification (a phosphorylation, an acetylation, a glycosylation) changes no residue: the protein is still wild type.
 
-A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), take the Swiss-Prot entry of the same protein. Where the human proteome has several entries for the protein, choose by judgement.
+A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), take the Swiss-Prot entry of the same protein.
 
 A viral interactor's entry is an entry of the publication's virus: an entry of another virus is wrong, however close its sequence.
 
@@ -89,7 +89,7 @@ Viral entry tie list: among several candidates, the first rule that separates th
 
 1. a natural protein's entry before one built in a laboratory (a fusion with a reporter, a chimera of two strains);
 2. the whole protein before a fragment;
-3. the closest to the protein's sequence, when it is known;
+3. the best identity with the protein's sequence, when it is known;
 4. a Swiss-Prot entry before a TrEMBL one;
 5. the first accession in alphabetical order.
 
@@ -99,11 +99,9 @@ A pair is not kept only when finding the entry of its human or of its viral prot
 
 ## Generic name
 
-Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. Give the protein the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. Once the protein is identified, give it the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
 
-The names of the database are a shared list of names, used to name a protein once it is identified.
-
-One name per interactor (entry, start, stop), and one interactor per name on an entry: the database write enforces it. Consistency across entries is good but not enforced: a later pass deals with it.
+The database refuses two names for the same interactor (entry, start, stop), and the same name for two interactors of an entry. It does not check that the names agree across entries: a later pass deals with that.
 
 ## Mature protein
 
@@ -122,15 +120,17 @@ Coordinates tiers:
 
 ## Mapping
 
+The entry is usually not enough to say what happened in the experiment at the level of residues: what binds is often a part of the protein, and its residues can differ from the entry's when the entry is of another strain. A mapping records it: the sequence used in the experiment, or as close to it as possible, never adapted to UniProt.
+
 Identify the interactor first (the whole protein, or the mature protein the mapping belongs to), then the mapping within it: the part of the interactor the bait or prey construct carried.
 
-A mapping is a part of its interactor. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+A mapping is a part of its interactor. A mapping is at least 4 residues: a shorter sequence is of no use. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
 When a publication tests several lineages, genotypes or variants of one viral protein and they land on the same entry, they collapse into one description. The whole sequence of each is then a mapping, which keeps the trace of the sequences tested, and the description note names each. This is the only case where a mapping is the whole of its interactor.
 
 A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 
-The entry is usually not enough to say what happened in the experiment at the level of residues: what binds is often a part of the protein, and its residues can differ from the entry's when the entry is of another strain. A mapping records it: the sequence used in the experiment, or as close to it as possible, never adapted to UniProt. The publication rarely writes that sequence, so the tiers go from the sequence as written to the one rebuilt with the least evidence.
+The publication rarely writes the sequence of a mapping, so the tiers go from the sequence as written to the one rebuilt with the least evidence.
 
 Mapping tiers:
 
