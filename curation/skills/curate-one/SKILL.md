@@ -94,7 +94,7 @@ Viral entry tie list: among several candidates, the first rule that separates th
 
 When the entry is of another strain than the publication's, write the publication's strain in the description note.
 
-A pair is not kept only when finding the entry of its human or of its viral protein is really impossible: the publication note says what was tried.
+Give up on the entry of a human or of a viral protein only when finding it is really impossible: the pair is then not kept, and the publication note says what was tried.
 
 ## Generic name
 

@@ -52,7 +52,7 @@ What the publication gives decides, from the most direct evidence to the least: 
 
 Where what the publication gives leaves several entries, a natural protein's entry is preferred to one built in a laboratory (a fusion with a reporter, a chimera of two strains), then a whole protein to a fragment, then the entry closest to the sequence tested, when it is known, then a Swiss-Prot entry to a TrEMBL one. When the entry is of another strain than the publication's, the publication's strain is written in the description note.
 
-A pair is not kept only when finding the entry of its human or of its viral protein is really impossible: the publication note then says what was tried.
+The entry of a human or of a viral protein is given up only when finding it is really impossible: the pair is then not kept, and the publication note says what was tried.
 
 ## The generic name
 
