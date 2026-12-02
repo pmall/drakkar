@@ -43,7 +43,7 @@ Under them, two parts. Do the first part before the second, and give each its ow
 
 From the publication, not from the curation. Go through the article, figure by figure and table by table, and take every experiment that detects an affinity between a human and a viral protein: the pairs it binds, and the fragments of either protein that kept the binding. The supplementary figures and tables the article cites for such an experiment count, and so does an experiment the article mentions only in a sentence. Then, for each, look in the descriptions and in the notes. What is wrong:
 
-- A pair the publication shows bound has no description, and no word in the note saying why it was not kept.
+- A pair the publication shows bound has no description, and no reason in the note covers it: the note gives reasons, not the list of the pairs.
 - A fragment of a protein shown to keep the binding (a truncation, a deletion construct, a peptide) is in no mapping of its description, and in no word of the notes.
 
 A reason the notes give is enough, unless the publication contradicts it. Name what is left out and where the publication shows it; do not look up its entry, its method or its coordinates, and do not write the description it would need.
@@ -71,6 +71,7 @@ Each description against the experiment it names. What is wrong:
 - A weak binding, or a binding shown in an experiment designed to test something else (the condition without the inhibitor in an inhibition assay).
 - A tag, a truncation or a natural modification (a phosphorylation, a glycosylation) of a protein: it is still the same wild-type protein.
 - A mapping that is the whole sequence of a lineage, a genotype or a variant of a viral protein, where the publication tests several that land on the same entry.
+- A mature protein that spans several adjacent cleaved proteins, where the publication tested them as one protein.
 - What the database checks when the descriptions are written: formats, coordinates within the protein, duplicates, the consistency of the generic names, the alignment of the mappings.
 - The wording of the notes.
 
