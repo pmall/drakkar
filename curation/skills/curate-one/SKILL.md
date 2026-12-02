@@ -50,7 +50,7 @@ Any experiment in which the method detects the bait bound to the prey is evidenc
 
 Scope: virus–human (vh) protein–protein interactions.
 
-A description is a bait, a prey and the method that detected their binding, recorded once per publication × method × human interactor × viral interactor. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails.
+A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails.
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 
@@ -208,7 +208,7 @@ Example line:
 
 `curation.txt` is the publication note. Its first word is the state: `CURATED` if the curation is complete, or `SELECTED` if you cannot complete it. In that case, curate as much as you can and explain in the note what prevents completing it.
 
-The notes serve only to explain your choices later, to an external reviewer or in a report on the batch. The values taken at a `best-effort` tier go in the description notes.
+The notes record what the descriptions cannot hold, and the reasons for your choices, for an external reviewer or a report on the batch. The values taken at a `best-effort` tier go in the description notes.
 
 Write each file under a temporary name in `<dir>/work/` with a quoted heredoc, which writes the text exactly as typed (`cat > <dir>/work/descriptions.tmp <<'EOF'`, the lines, then `EOF`). Once complete, rename each file to its place at the root of `<dir>`: a file that exists is whole.
 

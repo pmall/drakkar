@@ -30,7 +30,7 @@ Any experiment in which the method detects the bait bound to the prey is evidenc
 
 The scope is virus–human (vh) protein–protein interactions.
 
-A description is a bait, a prey and the method that detected their binding, recorded once per publication × method × human interactor × viral interactor. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or it is not kept because a criterion fails.
+A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or it is not kept because a criterion fails.
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 
