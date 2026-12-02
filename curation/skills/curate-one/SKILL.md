@@ -38,9 +38,11 @@ Open an original only where its text falls short: a file without text, a table t
 
 ## Experiment
 
-The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+Write one description for each experiment that shows a pair, with the method of that experiment. Two experiments with the same method are one description. A capture read by mass spectrometry is one experiment in two steps: its method is mass spectrometry studies of complexes, and the description note names the capture.
 
-The method is a term of the PSI-MI interaction detection method branch (MI:0001). When no PSI-MI term describes the assay, take the closest term of that branch.
+The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay is one when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+
+The method is the term of the PSI-MI interaction detection method branch (MI:0001) that describes the experiment. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, take the closest term of that branch.
 
 Any experiment in which the method detects the bait bound to the prey is evidence, even one designed to test something else (in an inhibition assay, the condition without the inhibitor). Any affinity an experiment shows between two proteins is an interaction, however weak. What the experiment adds without its being detected bound (an inhibitor, a competitor, a blocking peptide) is neither an interactor nor a mapping.
 
@@ -56,7 +58,7 @@ Each value (accessions, coordinates, generic names, mappings) is right: the publ
 
 The choices below that can be made several ways are made by a tier list: a numbered list read in order, where the first tier that gives a value decides.
 
-When two sources of the publication disagree, use the value of the earlier tier; within one tier, choose by judgement. When a tier leaves several values equally supported, and nothing in the publication breaks the tie, choose one that is not wrong.
+When two sources of the publication disagree, use the value of the earlier tier. When the rules do not allow to clearly choose a value, choose one that is not wrong.
 
 ## Interactor
 
@@ -68,9 +70,11 @@ When the publication names only a protein family or a complex (e.g. "Sec61", "14
 
 The host protein must be human and wild type, and the viral protein wild type: check cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification (a phosphorylation, an acetylation, a glycosylation) changes no residue: the protein is still wild type.
 
-A human interactor's entry is the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), take the Swiss-Prot entry of the same protein. Where the human proteome has several entries for the protein, choose by judgement.
+A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), take the Swiss-Prot entry of the same protein. Where the human proteome has several entries for the protein, choose by judgement.
 
 A viral interactor's entry is an entry of the publication's virus: an entry of another virus is wrong, however close its sequence.
+
+UniProt holds only some strains of each virus. The entry to find is the one nearest to the protein the publication tested, from what the publication gives: the tiers go from the most direct evidence to the least.
 
 Viral entry tiers, which give the candidates:
 
@@ -78,37 +82,40 @@ Viral entry tiers, which give the candidates:
 2. `exact`: when the publication gives the protein's whole sequence, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct), the entries with exactly that sequence.
 3. `strain`: when the publication names the strain, the entries of that strain.
 4. `close`: when the protein's whole sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the entries of the virus at least 90 % identical to it.
-5. `best-effort`: in any other case, any way possible.
+5. `virus`: when neither the sequence nor the strain gives an entry, the entries of the virus for that protein.
+6. `best-effort`: in any other case, any way possible.
 
-Among several candidates, the first rule that separates them:
+Viral entry tie list: among several candidates, the first rule that separates them decides.
 
-1. a Swiss-Prot entry before a TrEMBL one;
-2. a natural protein's entry before one built in a laboratory (a fusion with a reporter, a chimera of two strains);
+1. a natural protein's entry before one built in a laboratory (a fusion with a reporter, a chimera of two strains);
+2. the whole protein before a fragment;
 3. the closest to the protein's sequence, when it is known;
-4. the whole protein before a fragment;
+4. a Swiss-Prot entry before a TrEMBL one;
 5. the first accession in alphabetical order.
 
 When the entry is of another strain than the publication's, write the publication's strain in the description note.
 
+A pair is not kept only when finding the entry of its human or of its viral protein is really impossible: the publication note says what was tried.
+
 ## Generic name
 
-A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: reuse that protein's existing name rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). Follow the names used in the database for the strain, then the virus, then the family. A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. Give the protein the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
 
 The names of the database are a shared list of names, used to name a protein once it is identified.
 
-On one snapshot of an entry, one generic name per region and one region per generic name (enforced). Across the strains of a virus, the same generic name when it can be (not enforced).
+One name per interactor (entry, start, stop), and one interactor per name on an entry: the database write enforces it. Consistency across entries is good but not enforced: a later pass deals with it.
 
 ## Mature protein
 
-A mature protein is a UniProt entry with a start and a stop on its sequence. It records a cleaved protein: a protein released by the cleavage of a polyprotein or of another protein.
+A mature protein is a UniProt entry with a start and a stop on its sequence. It records a cleaved protein: a protein released by the cleavage of a polyprotein or of another protein. The database holds one entry, one start and one stop, and the biology gives more than one way to choose them:
 
-When what the publication tested lies within a cleaved protein, the interactor is that cleaved protein, not the whole protein it is cleaved from.
-
-A mature protein normally records one cleaved protein. It may span several adjacent cleaved proteins when the publication tested them as one protein and that protein makes sense biologically: an intermediate that is not yet cleaved, or cleaved proteins that work as one unit. The mature protein then runs from the start of the first to the stop of the last.
+- A protein only loses its signal peptide: it is recorded as the whole protein.
+- What the publication tested lies within the whole protein and within a protein cleaved from it: the interactor is the smallest that contains it.
+- The publication tested several adjacent cleaved proteins as one protein: they are recorded as one mature protein, from the start of the first to the stop of the last, only when that protein makes sense biologically, as a natural intermediate that is not yet cleaved or as cleaved proteins that work as one unit.
 
 Coordinates tiers:
 
-1. `publication` (viral mature proteins only): the boundaries the publication gives, only when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected).
+1. `publication`: the boundaries the publication gives, only when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected).
 2. `annotation`: when the entry has a chain, peptide or propeptide feature for the mature protein, that feature.
 3. `GenBank`: when the entry's GenBank or RefSeq record has a mature peptide feature for the mature protein, that feature.
 4. `best-effort`: in any other case, any way possible, for instance the chain of another strain's entry, carried over by alignment.
@@ -119,11 +126,11 @@ Identify the interactor first (the whole protein, or the mature protein the mapp
 
 A mapping is a part of its interactor. A mapping is at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
-Sometimes a publication tests a lineage, a genotype or a variant of a protein that has no UniProt entry of its own. It is recorded on the entry chosen for the protein, where several such forms may land together. The whole sequence of each form is then a mapping: it keeps the trace of the sequence tested, which the entry does not hold. The description note names each form. This is the only case where a mapping is the whole of its interactor.
+When a publication tests several lineages, genotypes or variants of one viral protein and they land on the same entry, they collapse into one description. The whole sequence of each is then a mapping, which keeps the trace of the sequences tested, and the description note names each. This is the only case where a mapping is the whole of its interactor.
 
 A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 
-A mapping is the sequence used in the experiment, or as close to it as possible, never adapted to UniProt.
+The entry is usually not enough to say what happened in the experiment at the level of residues: what binds is often a part of the protein, and its residues can differ from the entry's when the entry is of another strain. A mapping records it: the sequence used in the experiment, or as close to it as possible, never adapted to UniProt. The publication rarely writes that sequence, so the tiers go from the sequence as written to the one rebuilt with the least evidence.
 
 Mapping tiers:
 
@@ -145,9 +152,9 @@ The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.
 
 `--limit <n>`, in the commands that take it, bounds the lines per input (20), and a cut list says so. Never decide from a cut list of matches: narrow the question, or raise `--limit`. `closest` is a ranking: its top lines are the answer.
 
-- `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `affinity` for AP-MS, `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
+- `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
-- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`).
+- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`, `virus`).
 - `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
 - `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tiers `exact` and `close`).

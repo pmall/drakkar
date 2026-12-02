@@ -18,9 +18,11 @@ A publication is curated from its full text, with its supplementary files. What 
 
 ## The experiment
 
-The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+A description is written for each experiment that shows a pair, with the method of that experiment; two experiments with the same method are one description. A capture read by mass spectrometry is one experiment in two steps: its method is mass spectrometry studies of complexes, and the description note names the capture.
 
-The method is a term of the PSI-MI interaction detection method branch (MI:0001). When no PSI-MI term describes the assay, the closest term of that branch is taken.
+The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay is one when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+
+The method is the term of the PSI-MI interaction detection method branch (MI:0001) that describes the experiment. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, the closest term of that branch is taken.
 
 Any experiment in which the method detects the bait bound to the prey is evidence, even one designed to test something else: in an inhibition assay, the condition without the inhibitor. Any affinity an experiment shows between two proteins is an interaction, however weak. What the experiment adds without its being detected bound — an inhibitor, a competitor, a blocking peptide — is neither an interactor nor a mapping.
 
@@ -44,27 +46,29 @@ The interactor is what the experiment shows interacting, never its construct: a 
 
 The host protein must be human and wild type, and the viral protein wild type: this requires checking cell lines, plasmids, cDNA library origin, primers. Without evidence that the host protein is human and wild type, it is not kept. A changed residue anywhere in a protein's sequence, whatever the purpose of the change (a catalytically dead enzyme included), makes the protein not wild type. A natural post-translational modification — a phosphorylation, an acetylation, a glycosylation — changes no residue: the protein is still wild type.
 
-A human interactor's entry is the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), the Swiss-Prot entry of the same protein is taken. Where the human proteome has several entries for the protein, the curator chooses by judgement.
+A human interactor's entry is always the Swiss-Prot entry of the human protein the publication tested, found from what the publication gives: a UniProt accession, a gene name or another identifier, a sequence. When the publication gives something other than a Swiss-Prot entry (a TrEMBL accession, an isoform, an old identifier), the Swiss-Prot entry of the same protein is taken. Where the human proteome has several entries for the protein, the curator chooses by judgement.
 
 A viral interactor's entry is the entry of the current UniProt release that records the protein the publication tested as exactly as possible, always among the entries of its virus: an entry of another virus is wrong, however close its sequence.
 
-What the publication gives decides, from the most direct evidence to the least: the UniProt accession it gives; an entry with exactly the sequence it gives, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct); an entry of the strain it names; an entry of the virus whose sequence is close to the one it used. The sequence comes before the strain because it is what was tested, while a strain is a name for it; a sequence that is only similar comes after the strain.
+What the publication gives decides, from the most direct evidence to the least: the UniProt accession it gives; an entry with exactly the sequence it gives, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct); an entry of the strain it names; an entry of the virus whose sequence is close to the one it used; when it gives none of these, an entry of the virus for that protein. The sequence comes before the strain because it is what was tested, while a strain is a name for it; a sequence that is only similar comes after the strain.
 
-Where several entries record the protein equally well, a Swiss-Prot entry is preferred to a TrEMBL one, and a natural protein's entry to one built in a laboratory (a fusion with a reporter, a chimera of two strains). When the entry is of another strain than the publication's, the publication's strain is written in the description note.
+Where what the publication gives leaves several entries, a natural protein's entry is preferred to one built in a laboratory (a fusion with a reporter, a chimera of two strains), then a whole protein to a fragment, then the entry closest to the sequence tested, when it is known, then a Swiss-Prot entry to a TrEMBL one. When the entry is of another strain than the publication's, the publication's strain is written in the description note.
+
+A pair is not kept only when finding the entry of its human or of its viral protein is really impossible: the publication note then says what was tried.
 
 ## The generic name
 
-A viral interactor's generic name is the standard name of the protein the publication tested, as the database already names it: that protein's existing name is reused rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). The names used in the database are followed for the strain, then the virus, then the family. A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
+Viral protein names are not standardized, and the same protein spans many UniProt entries, one per strain. So the curation gives each viral interactor a generic name: one name for the same protein, whatever its entry. The protein takes the name the database already uses for it, in its strain, then its virus, then its family, rather than the publication's spelling (`orf6`, not `orf-6`; all "non-structural protein 1" variants → `NS1`). A protein the database does not name yet takes the short name UniProt's annotation gives it or its chain, otherwise the publication's name, in the form its neighbours use.
 
 The names of the database are a shared list of names, used to name a protein once it is identified.
 
-On one snapshot of an entry, one generic name per region and one region per generic name: this is enforced. Across the strains of a virus, the same generic name is used when it can be: this is not enforced.
+One name per interactor (entry, start, stop), and one interactor per name on an entry: the database write enforces it. Consistency across entries is good but not enforced: a later pass deals with it.
 
 ## The mature protein
 
 Many viral proteins are made as a larger protein that is then cleaved: a polyprotein into its proteins, or a protein such as the SARS-CoV-2 spike into S1 and S2. Drakkar records each cleaved protein as a mature protein: the UniProt entry it is cleaved from, with its start and stop on that entry's sequence (DENV1 NS5 = `B5AGU1[2494-3392]`).
 
-A publication that tested a cleaved protein, or a part of one, is curated on that cleaved protein and not on the whole protein: an interaction of the receptor-binding domain of the spike is an interaction of S1. Occasionally a publication tests several adjacent cleaved proteins as one protein, such as a protease with its cofactor; they are then recorded as a single mature protein, when that makes sense biologically.
+A publication that tested a cleaved protein, or a part of one, is curated on that cleaved protein and not on the whole protein: an interaction of the receptor-binding domain of the spike is an interaction of S1. Occasionally a publication tests several adjacent cleaved proteins as one protein, such as a protease with its cofactor; they are then recorded as a single mature protein, when that makes sense biologically. A protein that only loses its signal peptide is recorded as the whole protein.
 
 The coordinates of a mature protein are the boundaries the publication gives, when the entry has the sequence the publication used (same strain or clone; a shift in numbering is corrected). Otherwise they are those of UniProt's annotation of the entry, its chain, peptide or propeptide feature for the mature protein, then those of the mature peptide feature of the entry's GenBank or RefSeq record. When none gives them, they are established as well as possible, for instance from the chain of another strain's entry, carried over by alignment.
 
@@ -74,7 +78,7 @@ The interactor is identified first — the whole protein, or the mature protein 
 
 A mapping is a part of its interactor, of at least 4 residues. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
-There is one exception. UniProt does not hold every lineage, genotype or variant of a viral protein: those a publication tests without an entry of their own are recorded on the entry chosen for the protein, sometimes several on the same one. The whole sequence of each is then written as a mapping, so that the sequence tested is not lost, and the description note names it.
+There is one exception. UniProt does not hold every lineage, genotype or variant of a viral protein: when a publication tests several of one protein and they land on the same entry, they collapse into one description. The whole sequence of each is then written as a mapping, so that the sequences tested are not lost, and the description note names each.
 
 A mapping belongs to one side of one description, so to its method. A description holds every mapping its publication shows, several per side if so.
 

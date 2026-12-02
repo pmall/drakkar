@@ -22,7 +22,7 @@ Read the article's text and the note whole, whatever their size, then the descri
 The descriptions hold IDs: look up what they name, in a few grouped calls.
 
 - `uv run ./database/scripts/read.py search <accession>...`, once, with every accession of the descriptions: one line per entry, `SP` (Swiss-Prot) or `TR` (TrEMBL), its gene name, protein name, taxon and length.
-- `uv run ./database/scripts/read.py entry <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which mature protein the coordinates name.
+- `uv run ./database/scripts/read.py entry <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which cleaved protein the coordinates name.
 - `uv run ./database/scripts/read.py sql "select psimi_id, name from methods where psimi_id in ('MI:0007', 'MI:0018')"`, with every method of the descriptions: their names.
 
 No other command, no web search, no download.
@@ -57,8 +57,8 @@ Each description against the experiment it names. What is wrong:
 - The authors present the pair as not binding, or below their own threshold.
 - The human entry is another gene than the protein tested, is not human (mouse cells, a mouse library), or is not Swiss-Prot.
 - The human or the viral protein tested is not wild type: a residue changed anywhere in its sequence, whatever the purpose.
-- The viral entry is not the protein tested, or is a protein of another virus. Another strain of the same virus is not wrong when UniProt lacks the publication's strain and the note says so.
-- The viral interactor is the whole protein where the experiment tested a mature protein cleaved from it, or the reverse.
+- The viral entry is not the protein tested, or is a protein of another virus. An entry of another strain of the same virus is not wrong.
+- The viral interactor is the whole protein where what the experiment tested lies within a protein cleaved from it, or the reverse. A protein that only loses its signal peptide is recorded as the whole protein.
 - A mapping comes from a construct that lost the binding, or is a region the authors conclude rather than test.
 - A mapping is on the wrong side: the human sequences in `mappings1`, the viral ones in `mappings2`.
 
@@ -66,8 +66,11 @@ Each description against the experiment it names. What is wrong:
 
 - A choice the notes explain, unless the publication contradicts the explanation.
 - One of several defensible values: a close PSI-MI term, an entry among close strains, the source a value was taken from.
+- An enzymatic assay where the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies.
+- Either step of a capture read by mass spectrometry as the method.
 - A weak binding, or a binding shown in an experiment designed to test something else (the condition without the inhibitor in an inhibition assay).
 - A tag, a truncation or a natural modification (a phosphorylation, a glycosylation) of a protein: it is still the same wild-type protein.
+- A mapping that is the whole sequence of a lineage, a genotype or a variant of a viral protein, where the publication tests several that land on the same entry.
 - What the database checks when the descriptions are written: formats, coordinates within the protein, duplicates, the consistency of the generic names, the alignment of the mappings.
 - The wording of the notes.
 
