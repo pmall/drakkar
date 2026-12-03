@@ -49,13 +49,13 @@ Open an original only where its text falls short: a file without text, a table t
 
 An experiment is one assay of the publication that detects a human and a viral protein bound to each other.
 
-It must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay does when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never an assay that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere. An assay designed to test something else is an experiment as soon as it detects the bait bound to the prey (in an inhibition assay, the condition without the inhibitor).
+It must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay does when the two proteins are the enzyme and its substrate, never the modifier it attaches: an enzyme binds the protein it modifies. Never an assay that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere. An assay designed to test something else is an experiment as soon as it detects the bait bound to the prey (in an inhibition assay, the condition without the inhibitor).
 
 An experiment gives its pairs by its own criteria: those by which its authors call a pair bound, never another experiment's. Any affinity it shows between two proteins is an interaction, however weak. What it adds without its being detected bound (an inhibitor, a competitor, a blocking peptide) is neither an interactor nor a mapping.
 
 Two assays that detect the binding in a different way, or that call a pair bound by different criteria, are two experiments. A capture read by mass spectrometry is one experiment in two steps.
 
-The method of an experiment is the term of the PSI-MI interaction detection method branch (MI:0001) that describes it, whatever the terms of the other experiments. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, take the closest term of that branch. A capture read by mass spectrometry has the method mass spectrometry studies of complexes, and the notes name the capture.
+The method of an experiment is the term of the PSI-MI interaction detection method branch (MI:0001) that describes what the experiment did, whatever its authors call it and whatever the terms of the other experiments. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, take the closest term of that branch. A capture read by mass spectrometry has the method mass spectrometry studies of complexes, and the notes name the capture.
 
 ## Description
 
@@ -126,7 +126,7 @@ The entry is usually not enough to say what happened in the experiment at the le
 
 Identify the interactor first (the whole protein, or the mature protein the mapping belongs to), then the mapping within it: the part of the interactor the bait or prey construct carried.
 
-A mapping is a part of its interactor. A mapping is at least 4 residues: a shorter sequence is of no use. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
+A mapping is a part of its interactor. A construct that kept the binding and is shorter than its interactor is a mapping, however little it lacks. A mapping is at least 4 residues: a shorter sequence is of no use. A peptide of 20 residues or less is a mapping like any other, and easy to miss.
 
 When a publication tests several lineages, genotypes or variants of one viral protein and they land on the same entry, they collapse into one description. The whole sequence of each is then a mapping, which keeps the trace of the sequences tested, and the description note names each. This is the only case where a mapping is the whole of its interactor.
 
