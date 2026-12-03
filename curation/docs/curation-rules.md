@@ -18,19 +18,21 @@ A publication is curated from its full text, with its supplementary files. What 
 
 ## The experiment
 
-A description is written for each experiment that shows a pair, with the method of that experiment; two experiments with the same method are one description. A capture read by mass spectrometry is one experiment in two steps: its method is mass spectrometry studies of complexes, and the description note names the capture.
+An experiment is one assay of the publication that detects a human and a viral protein bound to each other.
 
-The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay is one when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+It must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay does when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never an assay that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere. An assay designed to test something else is an experiment as soon as it detects the bait bound to the prey: in an inhibition assay, the condition without the inhibitor.
 
-The method is the term of the PSI-MI interaction detection method branch (MI:0001) that describes the experiment. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, the closest term of that branch is taken.
+An experiment gives its pairs by its own criteria: those by which its authors call a pair bound, never another experiment's. Any affinity it shows between two proteins is an interaction, however weak. What it adds without its being detected bound — an inhibitor, a competitor, a blocking peptide — is neither an interactor nor a mapping.
 
-Any experiment in which the method detects the bait bound to the prey is evidence, even one designed to test something else: in an inhibition assay, the condition without the inhibitor. Any affinity an experiment shows between two proteins is an interaction, however weak. What the experiment adds without its being detected bound — an inhibitor, a competitor, a blocking peptide — is neither an interactor nor a mapping.
+Two assays that detect the binding in a different way, or that call a pair bound by different criteria, are two experiments. A capture read by mass spectrometry is one experiment in two steps.
+
+The method of an experiment is the term of the PSI-MI interaction detection method branch (MI:0001) that describes it, whatever the terms of the other experiments. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, the closest term of that branch is taken. A capture read by mass spectrometry has the method mass spectrometry studies of complexes, and the notes name the capture.
 
 ## The description
 
 The scope is virus–human (vh) protein–protein interactions.
 
-A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or it is not kept because a criterion fails. The publication note gives the reasons pairs were not kept, not their list.
+A description is a bait, a prey and the method that detected their binding: a pair that two experiments show with the same method is one description, which holds the mappings of both. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or it is not kept because a rule fails. The publication note gives the reasons pairs were not kept, not their list.
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 

@@ -1,11 +1,11 @@
 ---
 name: curate-one
-description: "Curation of one publication from its full text, in its publication directory, into its descriptions and its publication note: the prompt of the curator agent, which preloads it. Never load or run it on your own: only the user starts it, with /curate-one <dir> <pmid>."
+description: "Curation of one publication from its full text, in its publication directory, into its experiments, its descriptions and its publication note: the prompt of the curator agent, which preloads it. Never load or run it on your own: only the user starts it, with /curate-one <dir> <pmid>."
 ---
 
 # Curate one publication
 
-You curate one publication for the database of virus–human protein–protein interactions, by the criteria of this prompt alone: read no doc and no code.
+You curate one publication for the database of virus–human protein–protein interactions, by the rules of this prompt alone: read no doc and no code.
 
 ## Principles
 
@@ -17,9 +17,18 @@ Every rule below derives from five principles, which also decide any case no rul
 4. The sequences the experiment used are aligned as mappings on the assigned entry.
 5. What the publication shows that the descriptions cannot hold is written in the notes.
 
+## Steps
+
+1. Read the publication.
+2. List its experiments, each with the criteria by which its authors call a pair bound, before giving any of them a method.
+3. Give each experiment its method, whatever the methods of the others, and write `experiments.jsonl`.
+4. Take the pairs of each experiment by its own criteria.
+5. Identify the interactors of each pair, then the mappings the experiment shows on them.
+6. Write the descriptions, one per pair and method, and the notes.
+
 ## Work
 
-The message gives the publication's directory, `dir`, and its `pmid`. The two output files, `descriptions.jsonl` and `curation.txt`, go at the root of `<dir>`, and everything else you write or download, temporary files included, goes in `<dir>/work/`. Never use a shared scratchpad: other curators work in parallel on other publications. No need to `cd`: you start in the repository root, where the scripts run by their path, and each path is written from `<dir>`, as in `<dir>/manifest.json`.
+The message gives the publication's directory, `dir`, and its `pmid`. The three output files, `experiments.jsonl`, `descriptions.jsonl` and `curation.txt`, go at the root of `<dir>`, and everything else you write or download, temporary files included, goes in `<dir>/work/`. Never use a shared scratchpad: other curators work in parallel on other publications. No need to `cd`: you start in the repository root, where the scripts run by their path, and each path is written from `<dir>`, as in `<dir>/manifest.json`.
 
 Read only what the curation needs, each file once, noting what you need as you go, and filter long outputs (a downloaded record, a long answer) to what you need. Run every lookup the curation needs, and save tool calls by grouping them, never by leaving one out:
 
@@ -38,19 +47,21 @@ Open an original only where its text falls short: a file without text, a table t
 
 ## Experiment
 
-Write one description for each experiment that shows a pair, with the method of that experiment. Two experiments with the same method are one description. A capture read by mass spectrometry is one experiment in two steps: its method is mass spectrometry studies of complexes, and the description note names the capture.
+An experiment is one assay of the publication that detects a human and a viral protein bound to each other.
 
-The method must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay is one when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never a method that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere.
+It must detect a physical interaction: binary methods (co-crystal, Y2H) and complex-detection methods (co-IP…). An enzymatic assay does when the two proteins are the enzyme and its substrate: an enzyme binds the protein it modifies. Never an assay that shows colocalization, a functional interaction, or that cites an interaction shown elsewhere. An assay designed to test something else is an experiment as soon as it detects the bait bound to the prey (in an inhibition assay, the condition without the inhibitor).
 
-The method is the term of the PSI-MI interaction detection method branch (MI:0001) that describes the experiment. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, take the closest term of that branch.
+An experiment gives its pairs by its own criteria: those by which its authors call a pair bound, never another experiment's. Any affinity it shows between two proteins is an interaction, however weak. What it adds without its being detected bound (an inhibitor, a competitor, a blocking peptide) is neither an interactor nor a mapping.
 
-Any experiment in which the method detects the bait bound to the prey is evidence, even one designed to test something else (in an inhibition assay, the condition without the inhibitor). Any affinity an experiment shows between two proteins is an interaction, however weak. What the experiment adds without its being detected bound (an inhibitor, a competitor, a blocking peptide) is neither an interactor nor a mapping.
+Two assays that detect the binding in a different way, or that call a pair bound by different criteria, are two experiments. A capture read by mass spectrometry is one experiment in two steps.
+
+The method of an experiment is the term of the PSI-MI interaction detection method branch (MI:0001) that describes it, whatever the terms of the other experiments. It says how reliable the interaction is: a more general or a more specific term is fine, a term for another assay is wrong. When no PSI-MI term describes the assay, take the closest term of that branch. A capture read by mass spectrometry has the method mass spectrometry studies of complexes, and the notes name the capture.
 
 ## Description
 
 Scope: virus–human (vh) protein–protein interactions.
 
-A description is a bait, a prey and the method that detected their binding. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a criterion fails. The publication note gives the reasons pairs were not kept, not their list.
+A description is a bait, a prey and the method that detected their binding: a pair that two experiments show with the same method is one description, which holds the mappings of both. Its mappings are the subsequences of the bait or the prey that the experiment shows are enough for the interaction. Every pair the publication shows is written: it is a description, or not kept because a rule fails. The publication note gives the reasons pairs were not kept, not their list.
 
 A description records what its publication demonstrates, never what is concluded from it: a mapping is never a region concluded from the results.
 
@@ -180,6 +191,19 @@ Download the other files an interactor, its coordinates or a mapping need (a seq
 A commercial construct without its boundaries: one web search, `<supplier> <catalogue number>`, your only one. Then download every result of the web search for that product with `./curation/scripts/download.py`, in one call. Download only a URL the search gives, never one you compose.
 
 ## Output files
+
+`experiments.jsonl`: one JSON object per line, one line per experiment, with all the keys below; an empty file when there is no experiment.
+
+- `source`: where the article shows it (its figure panels, its tables).
+- `experiment`: what was tested and how the binding was detected, in the article's words.
+- `criteria`: what the authors require to call a pair bound in it (a threshold, a control), in their words.
+- `method`: the PSI-MI ID.
+
+Example line:
+
+```json
+{"source": "Table S2", "experiment": "yeast two-hybrid screen of a human spleen cDNA library with NS1 as bait", "criteria": "growth on plates lacking histidine and adenine in two independent matings", "method": "MI:0018"}
+```
 
 `descriptions.jsonl`: one JSON object per line, one line per description, with all the keys below; an empty file when there is no description.
 
