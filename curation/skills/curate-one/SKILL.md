@@ -74,25 +74,17 @@ A human interactor's entry is always the Swiss-Prot entry of the human protein t
 
 A viral interactor's entry is an entry of the publication's virus: an entry of another virus is wrong, however close its sequence.
 
-UniProt holds only some strains of each virus. The entry to find is the one nearest to the protein the publication tested, from what the publication gives: the tiers go from the most direct evidence to the least.
-
-Viral entry tiers, which give the candidates:
+Viral entry tiers:
 
 1. `accession`: when the publication gives a UniProt accession, its current entry.
-2. `exact`: when the publication gives the protein's whole sequence, written or in a record it names (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct), the entries with exactly that sequence.
-3. `strain`: when the publication names the strain, the entries of that strain.
-4. `close`: when the protein's whole sequence is known, from the publication or another database (e.g. the GenBank record of a strain UniProt does not have), the entries of the virus at least 90 % identical to it.
-5. `best-effort`: in any other case, the entries of the virus for that protein.
+2. `reference`: when the publication gives anything else that identifies the protein (a GenBank, RefSeq or PDB accession, a clone, a plasmid, a commercial construct, a viral protein with its strain, a sequence), the current entry it designates, or the closest to it when UniProt does not have it.
+3. `best-effort`: in any other case, an entry of the virus for that protein.
 
-Viral entry tie list: among several candidates, the first rule that separates them decides.
+UniProt holds only some strains of each virus, and often several entries for one. Among several entries, take the closest to what the publication reports, by its strain and by its sequence, neither before the other. Between entries about as close, a few residues apart, take a Swiss-Prot one: it is the reference.
 
-1. a natural protein's entry before one built in a laboratory (a fusion with a reporter, a chimera of two strains);
-2. the whole protein before a fragment;
-3. the best identity with the protein's sequence, when it is known;
-4. a Swiss-Prot entry before a TrEMBL one;
-5. the first accession in alphabetical order.
+An entry built in a laboratory (a fusion with a reporter, a chimera of two strains) or a fragment is taken only when the virus has no natural, whole entry for the protein.
 
-When the entry is of another strain than the publication's, write the publication's strain in the description note.
+The description note gives what the choice rests on: the publication's strain, the entry's, and the identity when the sequence is known.
 
 Give up on the entry of a human or of a viral protein only when finding it is really impossible: the pair is then not kept, and the publication note says what was tried.
 
@@ -153,10 +145,10 @@ The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.
 
 - `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
-- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `strain`, `best-effort`).
+- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `best-effort`).
 - `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
-- `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tiers `exact` and `close`).
+- `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `reference`).
 - `uv run ./database/scripts/read.py names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
 - `uv run ./database/scripts/mapping.py <accession>[:<start>-<stop>] <sequence>...`: the mapping sequences of one interactor, extra end residues in lowercase, aligned exactly as the write will check them.
 - `uv run ./database/scripts/read.py sql "<query>"`: read-only SQL, the last resort; the query bounds its own rows and columns, and an output past 10 kB is cut.
