@@ -19,11 +19,11 @@ You review a curated batch: each publication is reviewed by a `reviewer` agent, 
 
 ## Your role
 
-The review is worth what the reviewers do: making them work well is your job. Read each reply critically. When one is suspicious (a part of the review skipped, a finding without its place in the publication, `nothing wrong` on a publication whose note names experiments it does not cover, a reply that misreads its task, a tool error), resume that reviewer (SendMessage) with a message that makes its task precise: what to look at again, and how. A finding stays its reviewer's: you check it, never replace the review by your own.
+The review is worth what the reviewers do: making them work well is your job. Read each reply critically. When one is suspicious (a part of the review skipped, a finding without its place in the publication, `nothing wrong` on a publication whose note names experiments it does not cover, a reply that misreads its task, a tool error), resume that reviewer with a message that makes its task precise: what to look at again, and how. A finding stays its reviewer's: you check it, never replace the review by your own.
 
 ## Review
 
-1. **Review**: one `reviewer` agent per publication, a few at a time, each started at xhigh effort, unless the user's message names another effort for this review, sent only `dir: <batch>/<pmid>`, `pmid: <pmid>`. It replies `<pmid>: nothing wrong`, or one line per wrong thing, those left out first: the pair or the fragment left out, or the description, then what is wrong, why, and where in the publication. A publication whose reviewer gives no reply, even run again, is not reviewed.
+1. **Review**: one `reviewer` agent per publication, a few at a time, at the effort the user's message names for the review, if it names one, sent only `dir: <batch>/<pmid>`, `pmid: <pmid>`. It replies `<pmid>: nothing wrong`, or one line per wrong thing, those left out first: the pair or the fragment left out, or the description, then what is wrong, why, and where in the publication. A publication whose reviewer gives no reply, even run again, is not reviewed.
 
 2. **Check**: each wrong thing a reviewer reports, at the place in the publication it names, and at the place the curation's choice rests on, as the publication note or the description's note names it: true only when the publication proves the curation wrong, false otherwise. An ambiguous case is not wrong: where the publication supports the curation as well as the reviewer (its sources disagree, or it can be read either way), the curator has settled it, and the finding is false.
 
