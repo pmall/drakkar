@@ -36,6 +36,7 @@ agent() {
         echo 'agent_type = "subagent"'
         echo "description = \"$description\""
         echo "enabled_tools = [$tools]"
+        echo 'disabled_skills = ["*"]'
         echo "instructions = '''"
         awk 'NR == 1 && /^---$/ { front = 1; next } front && /^---$/ { front = 0; next } !front' "$prompt"
         echo "'''"
@@ -44,7 +45,7 @@ agent() {
 
 agent precurator precurate-one '"read_file", "write_file", "edit"' \
     "Pre-curates one batch of publications, from its input and output files. Run by the precurate skill, one per batch."
-agent curator curate-one '"bash", "read_file", "grep", "web_search", "web_fetch"' \
+agent curator curate-one '"bash", "read_file", "write_file", "edit", "grep", "web_search", "web_fetch"' \
     "Curates one publication, from its directory and PMID. Run by the curate skill, one per publication."
 agent reviewer review-one '"bash", "read_file", "grep"' \
     "Reviews one curated publication, from its directory and PMID. Run by the curate and review skills, one per publication."
