@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
-# Run Mistral Vibe on this repository as the curation runs it: ./vibe.sh <model> [vibe arguments]
+# Run Mistral Vibe on this repository as the curation runs it: ./vibe.sh <datadir> <model> [vibe arguments]
 #
 # Writes the subagents of the curation, .vibe/agents/<agent>.toml, each with the
 # prompt of its skill as its instructions, then starts Vibe on <model>, a model
 # alias of Vibe, with thinking high and without AGENTS.md: the session and its
-# subagents run on that one model and level.
+# subagents run on that one model and level. Smart approve is on, and <datadir>,
+# the data directory, is added to the session so that it works there too. Sets what the author line of a
+# batch names: CURATOR_MODEL, CURATOR_EFFORT and CURATOR_APP, Vibe with its version.
 set -euo pipefail
 
-if [ $# -lt 1 ]; then
-    echo "usage: ./vibe.sh <model> [vibe arguments]" >&2
+if [ $# -lt 2 ]; then
+    echo "usage: ./vibe.sh <datadir> <model> [vibe arguments]" >&2
     exit 2
 fi
-model=$1
-shift
+if ! datadir=$(realpath -e "$1") || [ ! -d "$datadir" ]; then
+    echo "$1 is not a directory" >&2
+    exit 2
+fi
+model=$2
+shift 2
 
 cd "$(dirname "$0")"
 mkdir -p .vibe/agents
@@ -43,4 +49,9 @@ agent curator curate-one '"bash", "read_file", "grep", "web_search", "web_fetch"
 agent reviewer review-one '"bash", "read_file", "grep"' \
     "Reviews one curated publication, from its directory and PMID. Run by the curate and review skills, one per publication."
 
-VIBE_INCLUDE_PROJECT_CONTEXT=false exec vibe --model "$model" --thinking high "$@"
+CURATOR_MODEL=$model
+CURATOR_EFFORT=high
+CURATOR_APP=vibe_$(vibe --version | cut -d' ' -f2 | tr . -)
+export CURATOR_MODEL CURATOR_EFFORT CURATOR_APP
+
+VIBE_INCLUDE_PROJECT_CONTEXT=false exec vibe --model "$model" --thinking "$CURATOR_EFFORT" --smart-approve --add-dir "$datadir" "$@"
