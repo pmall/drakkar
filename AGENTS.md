@@ -48,7 +48,7 @@ Drakkar is the curation database of virus–human protein–protein interactions
 - The skills and the agent files hold the processes, each self-contained: the whole process it runs, the formats it writes and the tools it uses, condensed, so that an agent spends its context on its job, not on reading docs. It reads no doc; it repeats of a doc or a docstring only the short parts it needs (the columns of a file, the note lines it writes). Two prompts may give the same instruction.
 - The READMEs, the repository's and each package's, present them to people: a projection of their content at a level that only a big refactoring of their functionality changes (what each part is for, how the parts fit, how to run it), pointing to the details, never listing what changes with the code (its commands, options, formats, rules).
 - Everything is referenced by a stable ID, never by its number or its wording: a section by the ID its heading ends with, `<a id="<id>"></a>`, given when it is first referenced and never changed (`database.md#notes`, `#notes` in its own file); an invariant by its ID (`D5`). Headings are not numbered; a numbered list gives an order, and nothing points to an item by its number.
-- Markdown is formatted with `uv run mdformat --wrap no --number --compact-tables database/docs/ database/skills/ database/generic/ curation/docs/ curation/agents/ curation/skills/ articles/ AGENTS.md README.md database/README.md curation/README.md`.
+- Markdown is formatted with `uv run mdformat --wrap no --number --compact-tables database/docs/ database/skills/ database/generic/ curation/docs/ curation/skills/ articles/ AGENTS.md README.md database/README.md curation/README.md`.
 
 ## Python
 

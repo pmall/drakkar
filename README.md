@@ -29,7 +29,7 @@ The repository is a uv workspace of two packages, each standing alone with its c
 - [`database/`](database/README.md), **the Drakkar database**: its structure, the tools that read, check and write it, the only way to write to it, the UniProt releases it loads and the datasets it exports. It is made for many clients and knows nothing of the curation.
 - [`curation/`](curation/README.md), **the curation**, a client of the Drakkar database: the `precurate` and `precurate-one` skills, which select a run's publications to curate from their titles and abstracts, the `curate-one` skill, which curates one publication, the `fetch` skill, which downloads the full texts of a batch of them, the `curate` skill, which curates a batch, one curator agent and one reviewer agent per publication, the `review` and `review-one` skills, which review a curated batch or publication, and the tools that fetch and convert full texts. It reaches the database only through its tools.
 
-[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. [`.claude/`](.claude/) links the agent and the skills of both packages for Claude Code.
+[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. Each agent app has its own directory, with its agents and its links to the skills of both packages: [`.claude/`](.claude/) for Claude Code, [`.vibe/`](.vibe/) for Mistral Vibe, which [`vibe.sh`](vibe.sh) starts after writing its agents from the skills.
 
 ## Running it
 
