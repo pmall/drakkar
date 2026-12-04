@@ -221,7 +221,7 @@ Example line:
 {"pmid": 35939498, "method": "MI:0007", "accession1": "Q13501", "accession2": "P29990", "start2": null, "stop2": null, "name2": "C", "mappings1": [], "mappings2": ["mSTNPK", "mDREMA"], "note": "..."}
 ```
 
-`curation.txt` is the publication note. Its first word is the state: `CURATED` if the curation is complete, or `SELECTED` if you cannot complete it. In that case, curate as much as you can and explain in the note what prevents completing it.
+`curation.txt` is the publication note. Its first word is the state: `CURATED` if the curation is complete, even when it keeps no description, or `SELECTED` if you cannot complete it. In that case, curate as much as you can and explain in the note what prevents completing it.
 
 The notes record what the descriptions cannot hold, and the reasons for your choices, for an external reviewer or a report on the batch. The values taken at a `best-effort` tier go in the description notes.
 
