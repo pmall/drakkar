@@ -1,6 +1,6 @@
 ---
 name: review-one
-description: "Review of one curated publication against its full text: what the curation misses, then what it records wrong: the prompt of the reviewer agent, which preloads it. Never load or run it on your own: only the user starts it, with /review-one <dir> <pmid>."
+description: "Review of one curated publication against its full text: what the curation misses, then what it records wrong. The prompt names the publication directory and the PMID."
 ---
 
 # Review one publication

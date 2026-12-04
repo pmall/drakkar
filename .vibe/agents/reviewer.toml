@@ -1,0 +1,5 @@
+agent_type = "subagent"
+description = "Reviews one curated publication, from its directory and PMID. Run by the curate and review skills, one per publication."
+enabled_tools = ["bash", "read_file", "grep", "skill"]
+enabled_skills = ["review-one"]
+instructions = "Load the review-one skill and follow it on the dir and pmid of your message."

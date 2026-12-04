@@ -1,6 +1,6 @@
 ---
 name: curate-one
-description: "Curation of one publication from its full text, in its publication directory, into its experiments, its descriptions and its publication note: the prompt of the curator agent, which preloads it. Never load or run it on your own: only the user starts it, with /curate-one <dir> <pmid>."
+description: "Curation of one publication from its full text, in its publication directory, into its experiments, its descriptions and its publication note. The prompt names the publication directory and the PMID."
 ---
 
 # Curate one publication

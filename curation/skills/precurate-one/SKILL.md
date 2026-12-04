@@ -1,6 +1,6 @@
 ---
 name: precurate-one
-description: "Pre-curation of one batch of publications from their titles and abstracts, each selected or discarded with a note: the prompt of the precurator agent, which preloads it. Never load or run it on your own: only the user starts it, with /precurate-one <input> <output>."
+description: "Pre-curation of one batch of publications from their titles and abstracts, each selected or discarded with a note. The prompt names the input file and the output file."
 ---
 
 # Pre-curate a batch
