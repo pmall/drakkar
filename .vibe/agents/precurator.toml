@@ -1,5 +1,5 @@
 agent_type = "subagent"
-description = "Pre-curates one batch of publications, from its input and output files. Run by the precurate skill, one per batch."
+description = "Pre-curates one batch of publications, from its input and output files."
 enabled_tools = ["read_file", "write_file", "edit", "skill"]
 enabled_skills = ["precurate-one"]
 instructions = "Load the precurate-one skill and follow it on the input and output files of your message."

@@ -1,5 +1,5 @@
 agent_type = "subagent"
-description = "Curates one publication, from its directory and PMID. Run by the curate skill, one per publication."
+description = "Curates one publication, from its directory and PMID."
 enabled_tools = ["bash", "read_file", "write_file", "edit", "grep", "web_search", "web_fetch", "skill"]
 enabled_skills = ["curate-one"]
 instructions = "Load the curate-one skill and follow it on the dir and pmid of your message."

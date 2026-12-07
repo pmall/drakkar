@@ -8,7 +8,6 @@ The curation of Drakkar by an AI agent. A client of the Drakkar database, it nev
 - [`skills/fetch/`](skills/fetch/SKILL.md): the download of a run's full texts into its pool, and the forming of its next batch from the publications whose download is complete.
 - [`skills/curate/`](skills/curate/SKILL.md): the curation of a batch, each publication by a curator agent, then reviewed by a reviewer agent and fixed by its curator, merged into files that pass the dry run and reported; the commit comes when the user asks.
 - [`skills/review-one/`](skills/review-one/SKILL.md): the review of one curated publication, a hunt for what is wrong in its descriptions and its note, against its full text.
-- [`skills/review/`](skills/review/SKILL.md): the optional review of a curated batch, each publication by a reviewer agent, what they find checked and reported, then the fixes the user directs.
 - The precurator, curator and reviewer agents, which each run their `-one` skill on one batch or one publication, are defined by each agent app in its own directory at the repository root.
 - [`docs/`](docs/): [`curation-rules.md`](docs/curation-rules.md), the biological rules of curation, which the `curate-one` skill's prompt repeats, condensed; [`glossary.md`](docs/glossary.md), the curation's own terms.
 - [`src/curation/`](src/curation/): the functions that fetch and convert full texts, read NCBI sequences and build a batch's publications file, and never touch the database.
