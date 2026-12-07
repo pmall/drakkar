@@ -4,8 +4,10 @@
 # Starts Vibe on <model>, a model alias of Vibe, with thinking high and without
 # AGENTS.md: the session and its subagents, those of .vibe/agents/, run on that
 # one model and level. Smart approve is on, and <datadir>, the data directory, is
-# added to the session so that it works there too. Sets what the author line of a
-# batch names: CURATOR_MODEL, CURATOR_EFFORT and CURATOR_APP, Vibe with its version.
+# added to the session so that it works there too. The folder is trusted for the
+# run, so that Vibe reads the settings of the repository, .vibe/config.toml. Sets
+# what the author line of a batch names: CURATOR_MODEL, CURATOR_EFFORT and
+# CURATOR_APP, Vibe with its version.
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
@@ -26,4 +28,4 @@ CURATOR_EFFORT=high
 CURATOR_APP=vibe_$(vibe --version | cut -d' ' -f2 | tr . -)
 export CURATOR_MODEL CURATOR_EFFORT CURATOR_APP
 
-VIBE_INCLUDE_PROJECT_CONTEXT=false exec vibe --model "$model" --thinking "$CURATOR_EFFORT" --smart-approve --add-dir "$datadir" "$@"
+VIBE_INCLUDE_PROJECT_CONTEXT=false exec vibe --model "$model" --thinking "$CURATOR_EFFORT" --smart-approve --trust --add-dir "$datadir" "$@"

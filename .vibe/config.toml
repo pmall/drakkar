@@ -1,0 +1,6 @@
+# Vibe settings of this repository, read when its folder is trusted.
+
+# Commands run in bash, as the skills write them: left to itself, Vibe runs them in
+# the user's own shell, and zsh reads some of them otherwise.
+[tools.bash]
+shell = "/bin/bash"
