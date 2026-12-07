@@ -13,7 +13,7 @@ The derived datasets are files for other applications, exported from the live de
 The export takes the vh runs up to a run, in the order of their IDs (`runs.id`); hh is always whole. The user names the cut run by its name, as always; the command takes its ID. Take the cut from the user's request; otherwise show the vh runs still being curated, with their publications neither curated nor discarded, and agree the cut with the user before going on:
 
 ```
-uv run ./database/scripts/read.py sql "SELECT r.id, r.name, count(*) AS publications FROM runs AS r JOIN associations AS a ON a.run_id = r.id WHERE r.type = 'vh' AND a.state IN ('pending', 'selected') GROUP BY r.id, r.name ORDER BY r.id"
+uv run ./database/scripts/sql.py "SELECT r.id, r.name, count(*) AS publications FROM runs AS r JOIN associations AS a ON a.run_id = r.id WHERE r.type = 'vh' AND a.state IN ('pending', 'selected') GROUP BY r.id, r.name ORDER BY r.id"
 ```
 
 When the user asks only to update the generic viral proteins, skip this step and stop after the next one.
@@ -35,7 +35,7 @@ The species of a viral interactor is given by the deepest taxon at or above its 
 
    One virus is one species, as one protein is one node.
 
-   - `taxon under no species`, with its lineage up to its family and its names. A virus already listed, which the NCBI taxonomy keeps outside its species (an old species beside its successor, an unclassified taxon such as `Human bocavirus`): a line in `placed.tsv`, once its entries show which virus it is (`uv run ./database/scripts/read.py closest <sequence> --taxon <species ID>`, a sequence of `uv run ./database/scripts/read.py seq <accession>`). A new virus: a line in `species.tsv` for the taxon that is the virus, usually the NCBI species of the lineage. An NCBI species is split only where publications name its viruses apart, as `README.md` records (SARS-CoV-2 and SARS-CoV, each dengue serotype, each papillomavirus type); a new split or placement goes in `README.md`.
+   - `taxon under no species`, with its lineage up to its family and its names. A virus already listed, which the NCBI taxonomy keeps outside its species (an old species beside its successor, an unclassified taxon such as `Human bocavirus`): a line in `placed.tsv`, once its entries show which virus it is (`uv run ./database/scripts/search.py closest <sequence> --taxon <species ID>`, a sequence of `uv run ./database/scripts/lookup.py sequence <accession>`). A new virus: a line in `species.tsv` for the taxon that is the virus, usually the NCBI species of the lineage. An NCBI species is split only where publications name its viruses apart, as `README.md` records (SARS-CoV-2 and SARS-CoV, each dengue serotype, each papillomavirus type); a new split or placement goes in `README.md`.
    - A taxon missing from the NCBI taxonomy (`not in the NCBI taxonomy`): a line in `placed.tsv`, its species found from its entries and its name (a strain of a listed virus).
    - `placed, now under its species in the NCBI taxonomy`: remove its line from `placed.tsv`.
    - `species not in the NCBI taxonomy`: the taxon left NCBI; its line takes the taxon that replaced it.
@@ -51,7 +51,7 @@ The species of a viral interactor is given by the deepest taxon at or above its 
 
    Do your best for the best dataset at a reasonable cost: a few lookups when a name is unclear, not an exhaustive check.
 
-   Evidence, read-only: `uv run ./database/scripts/read.py names <species ID>` (the generic names under the species, with their live descriptions and most used interactors), `uv run ./database/scripts/read.py entry <accession>` (gene names, chains, the generic names on the entry).
+   Evidence, read-only: `uv run ./database/scripts/lookup.py generic-names <species ID>` (the generic names under the species, with their live descriptions and most used interactors), `uv run ./database/scripts/lookup.py entry <accession>` (gene names, chains, the generic names on the entry).
 
 4. **`protein named elsewhere`**: a name's protein is a name of the species mapped to another protein; make the group's lines agree.
 

@@ -3,7 +3,7 @@
 
     uv run ./database/scripts/mapping.py <accession>[:<start>-<stop>] <sequence>...
 
-Read-only, on the current snapshots. The interactor is an accession as `read.py` takes it, an
+Read-only, on the current snapshots. The interactor is an accession as `lookup.py` takes it, an
 isoform's refused, then its stretch. For each mapping sequence (extra end residues in lowercase):
 its extra end residues, its occurrences on each isoform with their identity, in the entry's
 numbering, and `ok`, `below 90 %` or `aligns nowhere`; a sequence over 20 residues is shown by its

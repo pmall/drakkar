@@ -22,9 +22,8 @@ Read the article's text and the note whole, whatever their size, then the experi
 
 The descriptions hold IDs: look up what they name, in a few grouped calls.
 
-- `uv run ./database/scripts/read.py search <accession>...`, once, with every accession of the descriptions: one line per entry, `SP` (Swiss-Prot) or `TR` (TrEMBL), its gene name, protein name, taxon and length.
-- `uv run ./database/scripts/read.py entry <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which cleaved protein the coordinates name.
-- `uv run ./database/scripts/read.py sql "select psimi_id, name from methods where psimi_id in ('MI:0007', 'MI:0018')"`, with every method of the descriptions: their names.
+- `uv run ./database/scripts/lookup.py entry <accession>...`, once, with every accession of the descriptions: a block per entry, with its protein name, its database (Swiss-Prot or TrEMBL), its taxon, gene names and length, and its chains, to see which cleaved protein the coordinates `start2` and `stop2` of a viral interactor name.
+- `uv run ./database/scripts/lookup.py method <PSI-MI ID>...`, once, with every method of the descriptions: their names.
 
 No other command, no web search, no download.
 
@@ -81,4 +80,4 @@ Each description against the experiment it names. What is wrong:
 
 ## Reply
 
-Reply in one line, `<pmid>: nothing wrong`, or with one line per wrong thing, those left out first: `<pmid>: <the pair or the fragment left out, by its proteins as the article names them, or the description, by its accessions and method> — <what is wrong> — <why> — <where in the publication: figure, table, section>`. After that, each error of a `./database/scripts/read.py` command, if any, with its command and output.
+Reply in one line, `<pmid>: nothing wrong`, or with one line per wrong thing, those left out first: `<pmid>: <the pair or the fragment left out, by its proteins as the article names them, or the description, by its accessions and method> — <what is wrong> — <why> — <where in the publication: figure, table, section>`. After that, each error of a `./database/scripts/lookup.py` command, if any, with its command and output.

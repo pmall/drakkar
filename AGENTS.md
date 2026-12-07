@@ -53,7 +53,7 @@ Drakkar is the curation database of virus–human protein–protein interactions
 ## Python
 
 - uv for environments and dependencies, ruff for linting and formatting, pyright for type checking, pytest for tests (`uv run pytest`: a test database, never Drakkar).
-- A tool is a function of a module, taking its parameters and checking that they are valid together; its script, `<package>/scripts/<tool>.py`, the tool's only entry point, run by its path from the repository root (`uv run ./database/scripts/read.py`), parses the arguments into those parameters, calls it, prints its result and sets the exit code. A module never parses arguments, prints a result or exits. A tool on the database gets it from its script: a read, a cursor on a read-only connection; a write, a connection with no transaction in progress, its whole work in one transaction it ends itself, committed only when asked and nothing failed, rolled back otherwise.
+- A tool is a function of a module, taking its parameters and checking that they are valid together; its script, `<package>/scripts/<tool>.py`, the tool's only entry point, run by its path from the repository root (`uv run ./database/scripts/lookup.py`), parses the arguments into those parameters, calls it, prints its result and sets the exit code. A module never parses arguments, prints a result or exits. A tool on the database gets it from its script: a read, a cursor on a read-only connection; a write, a connection with no transaction in progress, its whole work in one transaction it ends itself, committed only when asked and nothing failed, rolled back otherwise.
 - Parameters go from the most general to the most specific, in a script as in a function: `diff.py <pmid> <file>`, `mapping.py <accession> <sequence>...`.
 
 ## Git

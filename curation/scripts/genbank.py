@@ -8,7 +8,7 @@ strain, whose sequence gives the mappings (`curation/docs/curation-rules.md#mapp
   NCBI's copies of Swiss-Prot or PDB, in NCBI search syntax (`JFH-1 AND polyprotein`,
   `"Hepatitis C virus JFH-1"[Organism]`), or of a nucleotide accession (a genome: the proteins it
   codes for): accession and version, title, length, taxon (`<ID> <name>`). Bounded and counted as
-  `database/scripts/read.py` bounds and counts its lines: `--limit <n>` lines per query (20), a
+  `database/scripts/search.py` bounds and counts its lines: `--limit <n>` lines per query (20), a
   list that is cut ending with how many there are.
 - `seq`: a protein record: its accession and version, title, length and sequence, or the
   subsequence between those coordinates (1-based, inclusive). A genome's accession is no protein

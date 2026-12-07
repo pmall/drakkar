@@ -1,5 +1,7 @@
 """The reads of Drakkar a curation decision needs, on its current snapshots (read-only): one
-function per read of `database/scripts/read.py`, which describes them, each on a cursor.
+function per command of `database/scripts/lookup.py`, which takes IDs and gives what each names,
+and of `database/scripts/search.py`, which takes texts and gives what matches each. The scripts
+describe them, each on a cursor.
 """
 
 import bisect
@@ -10,15 +12,12 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any, cast
 
-import psycopg
 import pyopal
 
 from database.align import UNSCORED
 from database.check import AMINO_ACIDS
 
 LIMIT = 20  # lines per input by default
-SQL_BYTES = 10_000  # output of a free query, a guard of the context
-SQL_BATCH = 500  # rows fetched at a time
 # The database search of `closest`: Smith-Waterman on every sequence, BLAST's protein scoring.
 # Its alphabet lacks U, O and J, aligned as X (`align.py`).
 SEARCH: Any = pyopal.Aligner("BLOSUM62", gap_open=11, gap_extend=1)  # pyopal is not typed
@@ -276,6 +275,53 @@ def methods(cur: Any, texts: list[str], page: Page = DEFAULT) -> str:
     return "\n".join(lines)
 
 
+def methods_by_id(cur: Any, psimi_ids: list[str]) -> str:
+    """The PSI-MI term of each ID, case aside: its name and whether it is a detection method."""
+    cur.execute(
+        "SELECT psimi_id, name, is_detection FROM methods WHERE psimi_id = ANY(%s)",
+        ([text.strip().upper() for text in psimi_ids],),
+    )
+    terms = {psimi_id: (name, detection) for psimi_id, name, detection in cur.fetchall()}
+    lines = ["#psimi_id\tname\tis_detection"]
+    for text in psimi_ids:
+        term = terms.get(text.strip().upper())
+        lines.append(
+            f"{text}\t{term[0]}\t{'yes' if term[1] else 'no'}" if term else f"{text}\t(none)"
+        )
+    return "\n".join(lines)
+
+
+def runs(cur: Any, texts: list[str]) -> str:
+    """The runs whose name contains each text, case aside, in the order of their IDs, each with
+    its publications counted by state. Never cut."""
+    cur.execute(
+        """
+        WITH counts AS (
+            SELECT
+                run_id,
+                count(*) FILTER (WHERE state = 'pending') AS pending,
+                count(*) FILTER (WHERE state = 'selected') AS selected,
+                count(*) FILTER (WHERE state = 'curated') AS curated,
+                count(*) FILTER (WHERE state = 'discarded') AS discarded
+            FROM associations
+            GROUP BY run_id
+        )
+        SELECT
+            r.id, r.name, r.type,
+            coalesce(c.pending, 0), coalesce(c.selected, 0),
+            coalesce(c.curated, 0), coalesce(c.discarded, 0)
+        FROM runs AS r LEFT JOIN counts AS c ON c.run_id = r.id
+        ORDER BY r.id
+        """
+    )
+    found = cur.fetchall()
+    lines = ["#text\trun_id\tname\ttype\tpending\tselected\tcurated\tdiscarded"]
+    for text in texts:
+        shown = ["\t".join(str(v) for v in run) for run in found if text.lower() in run[1].lower()]
+        lines += EVERY.lines(text, shown)
+    return "\n".join(lines)
+
+
 def taxa(cur: Any, texts: list[str], page: Page = DEFAULT) -> str:
     """The taxa one of whose names contains each text, case aside, and that hold a current entry
     (theirs or under them), the closest names first: the taxon (with the name matched), its rank,
@@ -361,21 +407,22 @@ def _entry(cur: Any, accession: str) -> str:
     """A current entry's block, from its current snapshot."""
     cur.execute(
         """
-        SELECT p.id, p.type, p.description, p.ncbi_taxon_id, p.sequences::text, v.names,
-               v.features::text
+        SELECT p.id, p.type, v.reviewed, p.description, p.ncbi_taxon_id, p.sequences::text,
+               v.names, v.features::text
         FROM proteins_versions AS v
         JOIN proteins AS p ON p.accession = v.accession AND p.version = v.version
         WHERE v.accession = %s
         """,
         (accession,),
     )
-    id_, type_, description, taxon, sequences, written, features = cur.fetchone()
+    id_, type_, reviewed, description, taxon, sequences, written, features = cur.fetchone()
     isoforms = cast(dict[str, str], json.loads(sequences))
     lineage = _written(lineages(cur, {taxon})[taxon]) or f"{taxon} not in the NCBI taxonomy"
     lines = [
         f"# {accession}: {description}",
         "",
-        f"{'human' if type_ == 'h' else 'viral'}, taxon {lineage}",
+        f"{'human' if type_ == 'h' else 'viral'}, {'Swiss-Prot' if reviewed else 'TrEMBL'}, "
+        f"taxon {lineage}",
     ]
     names = [n for n in cast(list[str], written) if n and n != "N/A"]
     if names:
@@ -652,45 +699,4 @@ def names(cur: Any, taxa: list[int]) -> str:
             for name in sorted(interactors, key=lambda n: (-totals[n], n))
         ]
         lines += EVERY.lines(str(taxon), shown)
-    return "\n".join(lines)
-
-
-def sql(cur: Any, query: str) -> str:
-    """The rows of a free query, whole, tab-separated under a `#` header of column names. The
-    query bounds its own rows and columns; `SQL_BYTES` only guards the context: the rows that would
-    pass it are left out, and a line says so. A query is run through a cursor that fetches on the
-    server, a batch at a time; a statement no cursor takes (EXPLAIN, SHOW) is run as is."""
-    query = query.strip().rstrip(";")
-    try:
-        cur.execute("SAVEPOINT lookup")
-        server = True
-        try:
-            cur.execute(f"DECLARE lookup NO SCROLL CURSOR FOR {query}")
-        except psycopg.Error:
-            cur.execute("ROLLBACK TO SAVEPOINT lookup")
-            cur.execute(query)
-            if cur.description is None:
-                return ""
-            server = False
-
-        def fetch() -> list[Any]:
-            if not server:
-                return cur.fetchmany(SQL_BATCH)
-            cur.execute(f"FETCH {SQL_BATCH} FROM lookup")
-            return cur.fetchall()
-
-        rows = fetch()
-        lines = ["#" + "\t".join(c.name for c in cur.description)]
-        size = len(lines[0].encode())
-        while rows:
-            for row in rows:
-                line = "\t".join("" if v is None else str(v) for v in row)
-                size += 1 + len(line.encode())
-                if size > SQL_BYTES:
-                    lines.append(f"… cut at {SQL_BYTES // 1000} kB: select fewer columns or rows")
-                    return "\n".join(lines)
-                lines.append(line)
-            rows = fetch()
-    except psycopg.Error as e:
-        return str(e).strip()
     return "\n".join(lines)

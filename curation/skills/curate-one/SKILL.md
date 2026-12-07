@@ -148,27 +148,20 @@ Check each mapping with `./database/scripts/mapping.py`: it must reach 90 % iden
 
 ## Database commands
 
-The database scripts (`./database/scripts/read.py`, `./database/scripts/mapping.py`) work on the current UniProt release in the database.
+The database scripts (`./database/scripts/search.py`, `./database/scripts/lookup.py`, `./database/scripts/mapping.py`) work on the current UniProt release in the database. A search takes texts and gives what matches each; a lookup takes IDs and gives what each one names.
 
-`search`, `entry`, `seq` and `mapping` take a UniProt accession in any form a publication writes it (old, isoform, version, any case) and answer on its current entry; `mapping` refuses an isoform; `closest` takes a sequence only. A sequence is one argument, without whitespace. A taxon is given by its NCBI ID (`taxon` finds it) and covers its whole subtree. In `taxon` and `search`, a name matches as a substring, case aside; in `methods`, any of its words, case and punctuation aside.
+`search.py entry`, `lookup.py entry`, `lookup.py sequence` and `mapping.py` take a UniProt accession in any form a publication writes it (old, isoform, version, any case) and answer on its current entry; `mapping.py` refuses an isoform; `search.py closest` takes a sequence only. A sequence is one argument, without whitespace. A taxon is given by its NCBI ID (`search.py taxon` finds it) and covers its whole subtree. In `search.py taxon` and `search.py entry`, a name matches as a substring, case aside; in `search.py method`, any of its words, case and punctuation aside.
 
-`--limit <n>`, in the commands that take it, bounds the lines per input (20), and a cut list says so. Never decide from a cut list of matches: narrow the question, or raise `--limit`. `closest` is a ranking: its top lines are the answer.
+`--limit <n>`, in the commands that take it, bounds the lines per input (20), and a cut list says so. Never decide from a cut list of matches: narrow the question, or raise `--limit`. `search.py closest` is a ranking: its top lines are the answer.
 
-- `uv run ./database/scripts/read.py methods <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
-- `uv run ./database/scripts/read.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
-- `uv run ./database/scripts/read.py search <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `best-effort`).
-- `uv run ./database/scripts/read.py entry <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
-- `uv run ./database/scripts/read.py seq <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
-- `uv run ./database/scripts/read.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `reference`).
-- `uv run ./database/scripts/read.py names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
+- `uv run ./database/scripts/search.py method <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
+- `uv run ./database/scripts/search.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
+- `uv run ./database/scripts/search.py entry <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `best-effort`).
+- `uv run ./database/scripts/lookup.py entry <accession>...`: each entry's database (Swiss-Prot or TrEMBL), lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
+- `uv run ./database/scripts/lookup.py sequence <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
+- `uv run ./database/scripts/search.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `reference`).
+- `uv run ./database/scripts/lookup.py generic-names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
 - `uv run ./database/scripts/mapping.py <accession>[:<start>-<stop>] <sequence>...`: the mapping sequences of one interactor, extra end residues in lowercase, aligned exactly as the write will check them.
-- `uv run ./database/scripts/read.py sql "<query>"`: read-only SQL, the last resort; the query bounds its own rows and columns, and an output past 10 kB is cut.
-
-Tables:
-
-- `proteins`, one row per snapshot: `id`, `accession`, `type` `h` or `v`, `ncbi_taxon_id`, `version`.
-- `proteins_versions`, the current snapshots: `accession`, `version`, `reviewed`.
-- `methods`: `id`, `psimi_id`, `name`.
 
 ## Outside sources
 
