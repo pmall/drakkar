@@ -21,7 +21,7 @@ LIMIT = 20  # lines per input by default
 # The database search of `closest`: Smith-Waterman on every sequence, BLAST's protein scoring.
 # Its alphabet lacks U, O and J, aligned as X (`align.py`).
 SEARCH: Any = pyopal.Aligner("BLOSUM62", gap_open=11, gap_extend=1)  # pyopal is not typed
-# The features `entry` prints, by their UniProt type: the parts of the protein a mature
+# The features `features` prints, by their UniProt type: the parts of the protein a mature
 # protein's coordinates can come from, and the domains, zinc fingers and regions of interest a
 # construct can be named by.
 FEATURES = {
@@ -373,14 +373,16 @@ def taxa(cur: Any, texts: list[str], page: Page = DEFAULT) -> str:
     return "\n".join(lines)
 
 
-def entries(cur: Any, texts: list[str]) -> str:
-    """Each entry the texts name, a group of accessions one by one."""
+def features(cur: Any, texts: list[str]) -> str:
+    """The block of each entry the texts name, a group of accessions one by one."""
     return "\n\n".join(
-        entry(cur, accession) for text in texts for accession in written_accessions(text) or [text]
+        features_of(cur, accession)
+        for text in texts
+        for accession in written_accessions(text) or [text]
     )
 
 
-def entry(cur: Any, text: str) -> str:
+def features_of(cur: Any, text: str) -> str:
     """The block of each current entry an accession names, as publications write it
     (`current_entries`; an isoform's names its entry); never an obsolete one."""
     found = written_accession(text)
@@ -399,30 +401,29 @@ def entry(cur: Any, text: str) -> str:
             if isoform != accession
             else ""
         )
-        blocks.append(note + _entry(cur, current))
+        blocks.append(note + _block(cur, current))
     return "\n\n".join(blocks)
 
 
-def _entry(cur: Any, accession: str) -> str:
+def _block(cur: Any, accession: str) -> str:
     """A current entry's block, from its current snapshot."""
     cur.execute(
         """
-        SELECT p.id, p.type, v.reviewed, p.description, p.ncbi_taxon_id, p.sequences::text,
-               v.names, v.features::text
+        SELECT p.id, p.type, p.description, p.ncbi_taxon_id, p.sequences::text, v.names,
+               v.features::text
         FROM proteins_versions AS v
         JOIN proteins AS p ON p.accession = v.accession AND p.version = v.version
         WHERE v.accession = %s
         """,
         (accession,),
     )
-    id_, type_, reviewed, description, taxon, sequences, written, features = cur.fetchone()
+    id_, type_, description, taxon, sequences, written, parts_json = cur.fetchone()
     isoforms = cast(dict[str, str], json.loads(sequences))
     lineage = _written(lineages(cur, {taxon})[taxon]) or f"{taxon} not in the NCBI taxonomy"
     lines = [
         f"# {accession}: {description}",
         "",
-        f"{'human' if type_ == 'h' else 'viral'}, {'Swiss-Prot' if reviewed else 'TrEMBL'}, "
-        f"taxon {lineage}",
+        f"{'human' if type_ == 'h' else 'viral'}, taxon {lineage}",
     ]
     names = [n for n in cast(list[str], written) if n and n != "N/A"]
     if names:
@@ -432,7 +433,7 @@ def _entry(cur: Any, accession: str) -> str:
         lines.append(
             "Isoforms: " + ", ".join(f"{k} ({len(v)})" for k, v in sorted(isoforms.items()))
         )
-    parts = [f for f in json.loads(features) if f.get("type") in FEATURES]
+    parts = [f for f in json.loads(parts_json) if f.get("type") in FEATURES]
     if parts:
         lines += ["", "Chains, peptides, domains and regions:"]
         lines += [
@@ -483,6 +484,32 @@ def _described(row: tuple[Any, ...], names: dict[int, str]) -> str:
         f"{accession}\t{'SP' if is_reviewed else 'TR'}\t{gene}\t{description}\t"
         f"{taxon_id} {taxon_name}\t{length}"
     )
+
+
+def entries(cur: Any, texts: list[str]) -> str:
+    """The line of each current entry an accession names, as publications write it
+    (`current_entries`; an isoform's names its entry), a group of accessions one by one; never an
+    obsolete one."""
+    found: list[tuple[str, list[tuple[Any, ...]] | str]] = []
+    for label in (a for text in texts for a in written_accessions(text) or [text]):
+        accession = written_accession(label)
+        if accession is None:
+            found.append((label, "not an accession"))
+            continue
+        named = current_entries(cur, accession[0])
+        if not named:
+            found.append((label, f"no current entry has {accession[0]}, current or old"))
+            continue
+        cur.execute(f"{ENTRY} WHERE p.accession = ANY(%s) ORDER BY p.accession", (named,))
+        found.append((label, cur.fetchall()))
+    names = taxon_names(cur, {r[4] for _, rows in found if not isinstance(rows, str) for r in rows})
+    lines = [f"#written\t{DESCRIBED}"]
+    for label, rows in found:
+        if isinstance(rows, str):
+            lines.append(f"{label}\t{rows}")
+        else:
+            lines += [f"{label}\t{_described(r, names)}" for r in rows]
+    return "\n".join(lines)
 
 
 def search(cur: Any, texts: list[str], taxon: int | None = None, page: Page = DEFAULT) -> str:

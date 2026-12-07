@@ -9,7 +9,8 @@ from database.read import (
     _rank,
     closest,
     entries,
-    entry,
+    features,
+    features_of,
     methods,
     methods_by_id,
     names,
@@ -102,32 +103,51 @@ def test_taxon(conn):
     assert taxa(conn.cursor(), ["TW-HP2"]).splitlines()[1] == "TW-HP2\t(none)"  # no entry
 
 
-def test_entry(conn):
+def test_features(conn):
     """Its lineage with the IDs, its chains and regions, the generic names on its current snapshot;
     many at once, a secondary accession followed."""
-    text = entry(conn.cursor(), "P26662")
+    text = features_of(conn.cursor(), "P26662")
     assert "- 810-1026 chain: Protease NS2" in text
     assert "- 2-75 region: Disordered" in text
     assert "- 1027-1208 domain: Peptidase S29" in text
-    assert "viral, Swiss-Prot, taxon 11116 Hepatitis C virus (isolate Japanese) < 31647 " in text
+    assert "viral, taxon 11116 Hepatitis C virus (isolate Japanese) < 31647 " in text
     assert (
         "< 3052230 Orthohepacivirus hominis < 11102 Orthohepacivirus < 3700683 Hepaciviridae\n"
         in text
     )
     assert "\nGeneric names (live descriptions):\n- 810-1026 NS2-3 (" in text
-    assert "Generic names" not in entry(conn.cursor(), "Q14258")  # human
+    assert "Generic names" not in features_of(conn.cursor(), "Q14258")  # human
     assert "obsolete" not in text  # the current snapshot only
-    secondary = entry(conn.cursor(), "O00297")
+    secondary = features_of(conn.cursor(), "O00297")
     assert secondary.startswith("# O00297 is a secondary accession of O00499\n# O00499: ")
-    assert entry(conn.cursor(), "o00499-2").startswith("# o00499-2 is an isoform of O00499\n")
-    obsolete = entry(conn.cursor(), "Q6SRE2")  # obsolete snapshots only: never shown
+    assert features_of(conn.cursor(), "o00499-2").startswith("# o00499-2 is an isoform of O00499\n")
+    obsolete = features_of(conn.cursor(), "Q6SRE2")  # obsolete snapshots only: never shown
     assert obsolete == "# Q6SRE2: no current entry has this accession, current or old"
-    both = entries(conn.cursor(), ["P26662;", "X1", "Q9Y6K9"])
+    both = features(conn.cursor(), ["P26662;", "X1", "Q9Y6K9"])
     assert both.startswith("# P26662: ")
     assert both.endswith(
         "\n\n# X1: not an accession"
         "\n\n# Q9Y6K9: no current entry has this accession, current or old"
     )
+
+
+def test_entries(conn):
+    """One line per entry, after the accession as written: a secondary accession on its current
+    entry, an isoform's on its entry, a group one by one, the same line as the search prints."""
+    lines = entries(conn.cursor(), ["P26662;", "o00499-2", "O00297", "X1", "Q9Y6K9"]).splitlines()
+    assert lines[0] == "#written\taccession\tdb\tgene\tprotein\ttaxon\tlength"
+    assert lines[1].startswith("P26662\tP26662\tSP\t") and lines[1].endswith("\t3010")
+    assert lines[2].startswith("o00499-2\tO00499\tSP\t")
+    assert lines[3].startswith("O00297\tO00499\tSP\t")
+    assert lines[4:] == [
+        "X1\tnot an accession",
+        "Q9Y6K9\tno current entry has Q9Y6K9, current or old",
+    ]
+    found = search(conn.cursor(), ["P26662"]).splitlines()[1]
+    assert lines[1] == found
+    script = _script("lookup", "entry", "P26662").stdout.splitlines()
+    assert script == lines[:2]
+    assert _script("lookup", "features", "P26662").stdout.startswith("# P26662: ")
 
 
 def test_search(conn):

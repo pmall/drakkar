@@ -150,14 +150,14 @@ Check each mapping with `./database/scripts/mapping.py`: it must reach 90 % iden
 
 The database scripts (`./database/scripts/search.py`, `./database/scripts/lookup.py`, `./database/scripts/mapping.py`) work on the current UniProt release in the database. A search takes texts and gives what matches each; a lookup takes IDs and gives what each one names.
 
-`search.py entry`, `lookup.py entry`, `lookup.py sequence` and `mapping.py` take a UniProt accession in any form a publication writes it (old, isoform, version, any case) and answer on its current entry; `mapping.py` refuses an isoform; `search.py closest` takes a sequence only. A sequence is one argument, without whitespace. A taxon is given by its NCBI ID (`search.py taxon` finds it) and covers its whole subtree. In `search.py taxon` and `search.py entry`, a name matches as a substring, case aside; in `search.py method`, any of its words, case and punctuation aside.
+`search.py entry`, `lookup.py features`, `lookup.py sequence` and `mapping.py` take a UniProt accession in any form a publication writes it (old, isoform, version, any case) and answer on its current entry; `mapping.py` refuses an isoform; `search.py closest` takes a sequence only. A sequence is one argument, without whitespace. A taxon is given by its NCBI ID (`search.py taxon` finds it) and covers its whole subtree. In `search.py taxon` and `search.py entry`, a name matches as a substring, case aside; in `search.py method`, any of its words, case and punctuation aside.
 
 `--limit <n>`, in the commands that take it, bounds the lines per input (20), and a cut list says so. Never decide from a cut list of matches: narrow the question, or raise `--limit`. `search.py closest` is a ranking: its top lines are the answer.
 
 - `uv run ./database/scripts/search.py method <text>... [--limit <n>]`: the PSI-MI terms whose name or synonym holds a word of the text, the most words first, with `is_detection`, whether the term detects an interaction. A term PSI-MI names otherwise is found by its technique: `electron microscopy` for cryo-EM, `proximity labelling` for APEX, `non denaturing gel` for a native gel.
 - `uv run ./database/scripts/search.py taxon <text>... [--limit <n>]`: the taxa one of whose names contains the text and that hold a current entry, closest first, with rank and lineage.
 - `uv run ./database/scripts/search.py entry <text>... [--taxon <ID>] [--limit <n>]`: the entries each text names (an accession, a gene name, the recommended protein name or the taxon name), one line each, Swiss-Prot first (entry tiers `accession`, `reference`, `best-effort`).
-- `uv run ./database/scripts/lookup.py entry <accession>...`: each entry's database (Swiss-Prot or TrEMBL), lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
+- `uv run ./database/scripts/lookup.py features <accession>...`: each entry's lineage, gene names, length, isoforms, chains, peptides, propeptides, domains, zinc fingers and regions, and for a viral entry the generic names on it with their spans (coordinates tier `annotation`, generic names).
 - `uv run ./database/scripts/lookup.py sequence <accession>[:<start>-<stop>]...`: the sequence of each entry or isoform, or its stretch, 1-based, inclusive.
 - `uv run ./database/scripts/search.py closest <sequence> --taxon <ID> [--limit <n>]`: the entries under the taxon ranked by alignment to the sequence, with identity, coverage and aligned region (entry tier `reference`).
 - `uv run ./database/scripts/lookup.py generic-names <taxon ID>...`: every generic name of the live descriptions under each taxon, the most used first, with its three most used interactors (generic names).
@@ -205,7 +205,7 @@ Example line:
 - `accession1`: the human interactor.
 - `accession2`, `start2`, `stop2`: the viral interactor (`start2` and `stop2` null for a whole protein).
 - `name2`: the viral interactor's generic name.
-- `mappings1`, `mappings2`: each side's mapping sequences, a list, extra end residues in lowercase (`mSTNPK` has `nter` M).
+- `mappings1`, `mappings2`: each side's mapping sequences, a list, extra end residues in lowercase (`mSTNPK` has `nter` M). A side with no mapping has an empty list, `[]`: every line has every key.
 - `note`: the description note.
 
 Example line:

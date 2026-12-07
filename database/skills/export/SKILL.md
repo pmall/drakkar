@@ -51,7 +51,7 @@ The species of a viral interactor is given by the deepest taxon at or above its 
 
    Do your best for the best dataset at a reasonable cost: a few lookups when a name is unclear, not an exhaustive check.
 
-   Evidence, read-only: `uv run ./database/scripts/lookup.py generic-names <species ID>` (the generic names under the species, with their live descriptions and most used interactors), `uv run ./database/scripts/lookup.py entry <accession>` (gene names, chains, the generic names on the entry).
+   Evidence, read-only: `uv run ./database/scripts/lookup.py generic-names <species ID>` (the generic names under the species, with their live descriptions and most used interactors), `uv run ./database/scripts/lookup.py features <accession>` (gene names, chains, the generic names on the entry).
 
 4. **`protein named elsewhere`**: a name's protein is a name of the species mapped to another protein; make the group's lines agree.
 

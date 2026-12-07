@@ -22,7 +22,8 @@ Read the article's text and the note whole, whatever their size, then the experi
 
 The descriptions hold IDs: look up what they name, in a few grouped calls.
 
-- `uv run ./database/scripts/lookup.py entry <accession>...`, once, with every accession of the descriptions: a block per entry, with its protein name, its database (Swiss-Prot or TrEMBL), its taxon, gene names and length, and its chains, to see which cleaved protein the coordinates `start2` and `stop2` of a viral interactor name.
+- `uv run ./database/scripts/lookup.py entry <accession>...`, once, with every accession of the descriptions: one line per entry, `SP` (Swiss-Prot) or `TR` (TrEMBL), its gene name, protein name, taxon and length.
+- `uv run ./database/scripts/lookup.py features <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which cleaved protein the coordinates name.
 - `uv run ./database/scripts/lookup.py method <PSI-MI ID>...`, once, with every method of the descriptions: their names.
 
 No other command, no web search, no download.
