@@ -1,11 +1,12 @@
 """Fill a publication directory's manifest from what it holds, or convert files to the texts a
 curation reads.
 
-    uv run ./curation/scripts/parse.py <dir> [<file>...]
+    uv run ./publications/scripts/parse.py <dir> [<file>...]
 
 Without files: `<dir>` is a publication directory, named by its PMID; every file put there, however
 downloaded, is converted, then the manifest, `manifest.json`, filled from the article's list of
-files and what the directory holds (`fill` in `curation/src/curation/parse.py`, which describes the
+files and what the directory holds (`fill` in `publications/src/publications/parse.py`, which
+describes the
 manifest): the article at the root (`<pmid>.orig.xml`, `<pmid>.orig.html` or `<pmid>.pdf`), each
 listed file in its folder, `<pmid>.supp/` or `<pmid>.fig/`, under the name the article gives it,
 or, not downloaded, the judgment beside where it would be, `<name>.not-needed.txt`, one line
@@ -23,7 +24,7 @@ entry of each file it gives, as in the manifest, one JSON line each, paths relat
 its `file` alone; so has a file that cannot be converted, why on stderr. A file that does not
 exist is refused. The exit code is 1 when a file is not converted.
 
-No network. The conversions are described in `curation/src/curation/parse.py`.
+No network. The conversions are described in `publications/src/publications/parse.py`.
 """
 
 import argparse
@@ -31,7 +32,7 @@ import json
 import sys
 from pathlib import Path
 
-from curation.parse import ParseError, entries, fill
+from publications.parse import ParseError, entries, fill
 
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter

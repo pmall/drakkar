@@ -3,7 +3,8 @@
 import json
 from urllib.parse import parse_qs, urlparse
 
-from curation.fetch import EFETCH, Response
+from publications.fetch import EFETCH, Response
+
 from curation.genbank import ELINK, ESEARCH, ESUMMARY, SOURCES, Eutils, Page, search, seq
 
 POLYPROTEIN = "MSTNPKPQRKTKRNTNRRPEDVKFPGGGQIVGGVYLLPRRGPRLGVRTTRKTSERSQPRGRRQPIPKDRR"

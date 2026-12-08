@@ -9,7 +9,7 @@ You review the curation of one publication for the database of virus–human pro
 
 ## Files
 
-The message gives the publication's directory, `dir`, and its `pmid`. No need to `cd`: you start in the repository root, where the scripts run by their path, and each path is written from `<dir>`, as in `<dir>/manifest.json`.
+The message gives the publication's directory, `dir`, and its `pmid`. Each path is written from `<dir>`, as in `<dir>/manifest.json`.
 
 - `<dir>/manifest.json`: the files of the full text, their paths relative to `<dir>`: the `article`, the `supplements`, each under the `name` the article gives it, and `figures`. Each file has its original, `file`, and, when it could be converted, its text, `text`, of `bytes` in size; a spreadsheet has `sheets` instead, each with its `sheet` name, `text` and `bytes`.
 - `<dir>/curation.txt`: the publication note. It explains the curator's choices for the publication: the pairs not kept and why.
@@ -22,9 +22,9 @@ Read the article's text and the note whole, whatever their size, then the experi
 
 The descriptions hold IDs: look up what they name, in a few grouped calls.
 
-- `uv run ./database/scripts/lookup.py entry <accession>...`, once, with every accession of the descriptions: one line per entry, `SP` (Swiss-Prot) or `TR` (TrEMBL), its gene name, protein name, taxon and length.
-- `uv run ./database/scripts/lookup.py features <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which cleaved protein the coordinates name.
-- `uv run ./database/scripts/lookup.py method <PSI-MI ID>...`, once, with every method of the descriptions: their names.
+- `drakkar-vh lookup entry <accession>...`, once, with every accession of the descriptions: one line per entry, `SP` (Swiss-Prot) or `TR` (TrEMBL), its gene name, protein name, taxon and length.
+- `drakkar-vh lookup features <accession>...`, only for a viral interactor with `start2` and `stop2`: the entry's chains, to see which cleaved protein the coordinates name.
+- `drakkar-vh lookup method <PSI-MI ID>...`, once, with every method of the descriptions: their names.
 
 No other command, no web search, no download.
 
@@ -81,4 +81,4 @@ Each description against the experiment it names. What is wrong:
 
 ## Reply
 
-Reply in one line, `<pmid>: nothing wrong`, or with one line per wrong thing, those left out first: `<pmid>: <the pair or the fragment left out, by its proteins as the article names them, or the description, by its accessions and method> — <what is wrong> — <why> — <where in the publication: figure, table, section>`. After that, each error of a `./database/scripts/lookup.py` command, if any, with its command and output.
+Reply in one line, `<pmid>: nothing wrong`, or with one line per wrong thing, those left out first: `<pmid>: <the pair or the fragment left out, by its proteins as the article names them, or the description, by its accessions and method> — <what is wrong> — <why> — <where in the publication: figure, table, section>`. After that, each error of a `drakkar-vh lookup` command, if any, with its command and output.

@@ -1,6 +1,6 @@
 """Download the file at each URL, and convert it to text for the curation.
 
-    uv run ./curation/scripts/download.py <dir> <url>... [--name <name>]
+    uv run ./publications/scripts/download.py <dir> <url>... [--name <name>]
 
 For a file looked up (a dataset the text cites, a supplier's page or datasheet, a sequence): saved
 in `<dir>` (`<dir>/work/` of a publication) under the name its URL gives, with the type from the
@@ -13,7 +13,8 @@ Whatever its size. Each file made ready to read and converted beside it, as `par
 archive replaced by its files, `<archive>.<file>` (its videos left out), a document's images saved
 beside it, a TIFF or a BMP image saved as PNG, each file but an image converted. Under a `#`
 header, one line per file, starting with its URL: its entry, as in the manifest
-(`curation/src/curation/parse.py`), in JSON, its paths starting with `<dir>` (an image: `file`
+(`publications/src/publications/parse.py`), in JSON, its paths starting with `<dir>` (an image:
+`file`
 alone), or why it could not be had (the HTTP outcome, not converted). An option the script does
 not define is ignored, never refused.
 """
@@ -21,7 +22,7 @@ not define is ignored, never refused.
 import argparse
 from pathlib import Path
 
-from curation.fetch import download
+from publications.fetch import download
 
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter

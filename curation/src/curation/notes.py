@@ -1,5 +1,5 @@
 """The publications file of a curation batch, from its publication notes: `write_publications`,
-run by `curation/scripts/notes.py`, which describes it.
+run by the tool `notes` (`cli.py`), which describes it.
 """
 
 import json

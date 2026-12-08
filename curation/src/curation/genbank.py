@@ -1,5 +1,5 @@
 """Protein sequences from NCBI (GenBank, RefSeq), for what UniProt lacks: `search` and `seq`,
-run by `curation/scripts/genbank.py`, which describes them, through `Eutils`, the client of NCBI
+run by the tool `genbank` (`cli.py`), which describes them, through `Eutils`, the client of NCBI
 E-utilities.
 """
 
@@ -12,8 +12,7 @@ from typing import Any, cast
 from urllib.parse import urlencode
 
 from dotenv import load_dotenv
-
-from curation.fetch import EFETCH, Get, http_get
+from publications.fetch import EFETCH, Get, http_get
 
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 ESEARCH = f"{EUTILS}/esearch.fcgi"

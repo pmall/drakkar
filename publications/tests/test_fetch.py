@@ -14,7 +14,7 @@ import openpyxl
 import pymupdf
 import pytest
 
-from curation.fetch import (
+from publications.fetch import (
     EFETCH,
     EUROPE_PMC,
     LIMIT,
@@ -79,7 +79,7 @@ def found(pmcid: str = "PMC9", **record: Any) -> Response:
 @pytest.fixture(autouse=True)
 def no_configuration(monkeypatch: pytest.MonkeyPatch):
     """No address configured, unless a test sets one: Unpaywall must then not be asked."""
-    monkeypatch.setattr("curation.fetch.load_dotenv", lambda: None)
+    monkeypatch.setattr("publications.fetch.load_dotenv", lambda: None)
     monkeypatch.delenv("UNPAYWALL_EMAIL", raising=False)
 
 
@@ -378,7 +378,7 @@ def test_supplement_over_the_limit_is_not_downloaded(tmp_path: Path):
 
 def test_europe_pmc_archive_over_the_limit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """Europe PMC's archive: asked with the limit; a file of it over the limit not read."""
-    monkeypatch.setattr("curation.fetch.LIMIT", 6)
+    monkeypatch.setattr("publications.fetch.LIMIT", 6)
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w") as z:
         z.writestr("s1.xlsx", "cells")
@@ -442,7 +442,7 @@ def test_http_get_limit(
     chunks: int,
 ):
     sent = Body(b"0123456789" + (b"x" * 10 if over_limit else b""), length)
-    monkeypatch.setattr("curation.fetch.CHUNK", 2)
+    monkeypatch.setattr("publications.fetch.CHUNK", 2)
 
     def urlopen(*_: object, **__: object) -> Body:
         return sent

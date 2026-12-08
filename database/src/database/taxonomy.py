@@ -9,7 +9,7 @@ Python port of BioSQL's `load_ncbi_taxonomy.pl --nodelete`, as the legacy drakka
 - the nested set (left_value, right_value) is rebuilt from the root, children ordered by NCBI ID;
 - the names of the nodes present in the dump are replaced. Unlike the Perl script, the names
   of retired nodes are kept, so old proteins keep a scientific name;
-- `taxon.search`, all the names of a taxon in one text for the `taxon` search (`search.py`), is
+- `taxon.search`, all the names of a taxon in one text for the `taxon` search (`read.py`), is
   recomputed for the taxa whose names changed.
 """
 
@@ -27,7 +27,7 @@ from database.db import require_idle
 NAME_MAX_LENGTH = 255
 ROOT_NCBI_TAXON_ID = 1
 # `taxon.search`: the names of a taxon, its scientific name first, for the `taxon` search
-# (`search.py`) (trigram-indexed). Recomputed for the taxa of `tmp_changed`.
+# (`read.py`) (trigram-indexed). Recomputed for the taxa of `tmp_changed`.
 SEARCH: LiteralString = """
     UPDATE taxon AS t SET search = names.search
     FROM (

@@ -4,13 +4,12 @@
     uv run ./database/scripts/search.py taxon <text>...
     uv run ./database/scripts/search.py entry <text>... [--taxon <ID>]
     uv run ./database/scripts/search.py closest <sequence> --taxon <ID>
-    uv run ./database/scripts/search.py run <text>...
 
 A search takes texts and gives what matches each; what an ID names is given by `lookup.py`. Each
 command takes many texts, each searched on its own, except `closest`, one sequence. Every command
 prints tab-separated lines under one `#` header line naming the columns, each line starting with
 the text it answers (`(none)` when nothing is found), the best first. `--limit <n>` bounds the
-lines per text (20), except in `run`, never cut; a list that is cut ends with a line
+lines per text (20); a list that is cut ends with a line
 `… 20 of 622 shown, cut by --limit 20`. A text matches as a substring, case aside, except in
 `method`. An option a command does not define is ignored, never refused.
 
@@ -40,15 +39,12 @@ lineage `<ID> <name> < …` up to the family.
   residues over the aligned columns, gaps included), coverage (the part of the sequence aligned),
   aligned region (`1-15` on the canonical isoform, `<isoform>:1-15` on another). Sequences after
   the first are not searched, with a warning.
-- `run`: the runs whose name contains each text, in the order of their IDs: run ID, name, type
-  (`vh` or `hh`), then its publications counted by state, `pending`, `selected`, `curated`,
-  `discarded`.
 """
 
 import argparse
 
 from database.db import reading
-from database.read import LIMIT, Page, closest, methods, runs, search, taxa
+from database.read import LIMIT, Page, closest, methods, search, taxa
 
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -67,8 +63,6 @@ c = commands.add_parser("closest", parents=[limit])
 c.add_argument("sequence")
 c.add_argument("more", nargs="*", help=argparse.SUPPRESS)  # not searched, warned after
 c.add_argument("--taxon", type=int, required=True)
-r = commands.add_parser("run")
-r.add_argument("texts", nargs="+")
 args, _ = parser.parse_known_args()  # an option a search does not define is ignored, never refused
 with reading() as cur:
     if args.command == "method":
@@ -77,12 +71,10 @@ with reading() as cur:
         print(taxa(cur, args.texts, Page(args.limit)))
     elif args.command == "entry":
         print(search(cur, args.texts, args.taxon, Page(args.limit)))
-    elif args.command == "closest":
+    else:
         print(closest(cur, args.sequence, args.taxon, Page(args.limit)))
         if args.more:
             print(
                 f"warning: {len(args.more)} more sequence{'s' if len(args.more) > 1 else ''} "
                 "not searched: closest searches the first only"
             )
-    else:
-        print(runs(cur, args.texts))

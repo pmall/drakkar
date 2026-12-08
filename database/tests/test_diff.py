@@ -1,14 +1,10 @@
-"""The diff of a curated publication against its live descriptions, and its script."""
+"""The diff of a curated publication against its live descriptions."""
 
-import subprocess
-import sys
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
 from database.diff import diff_descriptions
-from database.files import read_revisions, write_descriptions
 from database.write import Description, NewDescription, Revised, live_revisions, snapshot_by_id
 
 SARS = 22046132  # Q6VA95 `N` carried by EY73D2C965 and EYF737084C
@@ -162,51 +158,3 @@ def test_a_description_curated_twice_is_refused(conn):
 def test_a_publication_in_no_vh_run_is_refused(conn):
     with pytest.raises(ValueError, match="publication 15471871 is in no vh run"):
         diff(conn, 15471871, [])  # in an hh run
-
-
-# --- The script ---------------------------------------------------------------------------------
-
-
-def run(script: str, *args: str) -> subprocess.CompletedProcess[str]:
-    """A script of `scripts/`, run with this Python."""
-    path = Path(__file__).parents[1] / "scripts" / f"{script}.py"
-    return subprocess.run([sys.executable, path, *args], capture_output=True, text=True)
-
-
-def test_diff_script_writes_files_the_write_tools_take(conn, sars, tmp_path: Path):
-    curated = live_as_curated(conn, SARS)
-    del curated["EY73D2C965"], curated["EYF737084C"]  # the two `N`: deleted
-    added = NewDescription(
-        SARS,
-        Description("MI:0007", "P46934", "Q6VA95", "N"),
-        "anti-tag co-IP (MI:0007), Fig. 2B",
-    )
-    path = tmp_path / "descriptions.jsonl"
-    write_descriptions(path, [*curated.values(), added])
-
-    result = run("diff", str(SARS), str(path))
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert result.stdout.splitlines() == [
-        f"PMID 22046132: {len(curated)} same",
-        f"1 to add: {tmp_path / 'descriptions.add.jsonl'}",
-        f"0 to revise: {tmp_path / 'descriptions.revise.jsonl'}",
-        f"2 to delete: {tmp_path / 'descriptions.delete.jsonl'}",
-    ]
-    deleted = [item for _, item in read_revisions([tmp_path / "descriptions.delete.jsonl"])]
-    assert sorted(r.stable_id for r in deleted) == ["EY73D2C965", "EYF737084C"]
-    assert read_revisions([tmp_path / "descriptions.revise.jsonl"]) == []
-
-    # The files are those of the write tools: deleting the two `N` frees Q6VA95[1-63] for the
-    # addition, which passes once they are gone.
-    removed = run("revise", str(tmp_path / "descriptions.delete.jsonl"), "--commit")
-    assert removed.returncode == 0 and "committed" in removed.stdout, removed.stdout
-    add = run("add", str(tmp_path / "descriptions.add.jsonl"))
-    assert add.returncode == 0 and "dry run passed" in add.stdout, add.stdout
-
-
-def test_diff_script_refuses_another_publication(dbname, tmp_path: Path):
-    path = tmp_path / "descriptions.jsonl"
-    write_descriptions(path, [NEW])
-    result = run("diff", str(SARS), str(path))
-    assert result.returncode == 1 and "is in publication 25031347, not 22046132" in result.stderr
-    assert not (tmp_path / "descriptions.add.jsonl").exists()

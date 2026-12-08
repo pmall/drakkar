@@ -23,7 +23,17 @@ from docx.opc.packuri import PackURI
 from docx.opc.part import Part
 from lxml import etree
 
-from curation.parse import Listed, ParseError, convert, fill, images, parse, prepare, sheets
+from publications.parse import (
+    Listed,
+    ParseError,
+    convert,
+    fill,
+    images,
+    parse,
+    pdf_pages,
+    prepare,
+    sheets,
+)
 
 # ppat.1002331.s00*.doc: supplementary tables of PMID 22046132 (CC BY). Ours, made once with
 # LibreOffice from a .docx (LibreOffice is no dependency): beyond-bmp.doc, and page-break.doc,
@@ -294,6 +304,21 @@ def test_pdf_pages(tmp_path: Path):
     assert parse(path) == (
         "--- page 1 ---\n\nNS1 binds TRIM25\n\n--- page 2 ---\n\nFigure 2: co-IP\n\n"
     )
+
+
+def test_pdf_pages_as_images(tmp_path: Path):
+    """The pages asked, each a PNG named after the PDF and its page; a page it lacks is refused."""
+    document = pymupdf.open()
+    for _ in range(3):
+        document.new_page()
+    path = tmp_path / "a.pdf"
+    document.save(path)
+    written = pdf_pages(path, [3, 1], tmp_path / "work")
+    assert written == [tmp_path / "work" / "a.pdf.p3.png", tmp_path / "work" / "a.pdf.p1.png"]
+    assert all(image.read_bytes().startswith(b"\x89PNG") for image in written)
+    with pytest.raises(ParseError, match="no page 4: the PDF has 3 pages"):
+        pdf_pages(path, [2, 4], tmp_path / "other")
+    assert not (tmp_path / "other").exists()
 
 
 def test_pdf_table_rows_on_one_line(tmp_path: Path):
@@ -675,9 +700,8 @@ def test_parse_script_prints_the_manifest_entries(tmp_path: Path):
     (tmp_path / "s3.rtf").write_text("{\\rtf1 NS1 binds TRIM25}")
     files = ["1.xml", "s1.tif", "s2.xlsx", "s3.rtf", "s4.pdf"]
     script = Path(__file__).parents[1] / "scripts" / "parse.py"
-    done = subprocess.run(
-        [sys.executable, script, str(tmp_path), *files], capture_output=True, text=True
-    )
+    command = [sys.executable, script, str(tmp_path), *files]
+    done = subprocess.run(command, capture_output=True, text=True)
     assert done.returncode == 1
     assert done.stderr == (
         "s3.rtf: not converted, no converter for .rtf\ns4.pdf: not converted, no such file\n"
@@ -872,7 +896,8 @@ def test_parse_script_fills_the_manifest(tmp_path: Path):
     base = publication(tmp_path)
     fill(base, 7, [Listed("s1.csv"), Listed("s2.xlsx")], [Listed("g001")])
     script = Path(__file__).parents[1] / "scripts" / "parse.py"
-    done = subprocess.run([sys.executable, script, str(base)], capture_output=True, text=True)
+    command = [sys.executable, script, str(base)]
+    done = subprocess.run(command, capture_output=True, text=True)
     assert (done.returncode, done.stdout) == (1, "incomplete\ns2.xlsx: missing\n")
 
 

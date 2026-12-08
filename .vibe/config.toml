@@ -4,3 +4,7 @@
 # the user's own shell, and zsh reads some of them otherwise.
 [tools.bash]
 shell = "/bin/bash"
+
+# curl and drakkar-vh, the tools of this repository, run without asking: the curators read
+# UniProt, NCBI and Europe PMC with curl, and smart approve otherwise blocks some of both.
+allowlist_extra = ["drakkar-vh", "curl"]

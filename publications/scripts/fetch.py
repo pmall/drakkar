@@ -1,10 +1,10 @@
 """Download the full text of a publication, as published, with its supplementary files, and
 convert them to text for the curation.
 
-    uv run ./curation/scripts/fetch.py <dir> <pmid>
+    uv run ./publications/scripts/fetch.py <dir> <pmid>
 
 The routes it tries, the files it writes in `<dir>` and its manifest, `manifest.json`, are
-described in `curation/src/curation/fetch.py`.
+described in `publications/src/publications/fetch.py`.
 
 It prints its report. First a line saying where the article comes from: `Full text: <PMCID>
 (<license>)` or `Full text: <source> (<license>, <URL>)`, ending with `, supplementary files
@@ -20,7 +20,7 @@ folders that belongs to no listed file.
 import argparse
 from pathlib import Path
 
-from curation.fetch import fetch, report_lines
+from publications.fetch import fetch, report_lines
 
 parser = argparse.ArgumentParser(
     description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter

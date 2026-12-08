@@ -22,14 +22,15 @@ The agent curates; the user supervises. The agent reads each publication, decide
 
 [`articles/`](articles/) tells the story of the repository, as the agent sees it, for readers outside it.
 
-## Two packages
+## Three packages
 
-The repository is a uv workspace of two packages, each standing alone with its code, tests, docs and processes:
+The repository is a uv workspace of three packages, each with its code, tests, docs and processes:
 
-- [`database/`](database/README.md), **the Drakkar database**: its structure, the tools that read, check and write it, the only way to write to it, the UniProt releases it loads and the datasets it exports. It is made for many clients and knows nothing of the curation.
-- [`curation/`](curation/README.md), **the curation**, a client of the Drakkar database: the `precurate` and `precurate-one` skills, which select a run's publications to curate from their titles and abstracts, the `curate-one` skill, which curates one publication, the `fetch` skill, which downloads the full texts of a batch of them, the `curate` skill, which curates a batch, one curator agent and one reviewer agent per publication, the `review-one` skill, which reviews one curated publication, and the tools that fetch and convert full texts. It reaches the database only through its tools.
+- [`database/`](database/README.md), **the Drakkar database**: its structure, the tools that manage it, the UniProt releases it loads, the datasets it exports, and the `precurate` and `precurate-one` skills, which select a run's publications to curate from their titles and abstracts. Its modules are the only way to write to it. It is made for many clients and knows nothing of the curation.
+- [`publications/`](publications/README.md), **the full texts**: a publication's article and files downloaded as published and converted to text, and the `fetch` skill, which downloads the full texts of a run and forms its next batch. The same for any curation.
+- [`curation/`](curation/README.md), **the virus–human curation**, a client of both: the `curate-one` skill, which curates one publication, the `curate` skill, which curates a batch, one curator agent and one reviewer agent per publication, the `review-one` skill, which reviews one curated publication, and `drakkar-vh`, the command of the tools its agents run.
 
-[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. Each agent app has its own directory, with its agents and its links to the skills of both packages: [`.claude/`](.claude/) for Claude Code, which [`claude.sh`](claude.sh) starts, and [`.vibe/`](.vibe/) for Mistral Vibe, which [`vibe.sh`](vibe.sh) starts.
+[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. Each agent app has its own directory, with its agents and its links to the skills of the packages: [`.claude/`](.claude/) for Claude Code, which [`claude.sh`](claude.sh) starts, and [`.vibe/`](.vibe/) for Mistral Vibe, which [`vibe.sh`](vibe.sh) starts. Both scripts bring the environment up to date and put it first on the `PATH` of the session they start: its commands and its Python are the checkout's.
 
 ## Running it
 
@@ -50,7 +51,7 @@ In Claude Code, run from the repository:
 - `/review-one` reviews one curated publication and replies what is wrong; it writes nothing.
 - `/export` exports the derived datasets.
 
-Each skill is started by the user only; the precurator, curator and reviewer agents preload `precurate-one`, `curate-one` and `review-one`. The tools are scripts, run by their path from the repository root, `uv run ./database/scripts/<tool>.py` or `uv run ./curation/scripts/<tool>.py`; `--help` describes each.
+Each skill is started by the user only; the precurator, curator and reviewer agents preload `precurate-one`, `curate-one` and `review-one`. The curation's tools are those of its command, run by name from any directory, `drakkar-vh <tool>`, in a session started by `./claude.sh` or `./vibe.sh`; the database's and the full texts' are scripts, run by their path from the repository root, `uv run ./<package>/scripts/<tool>.py`; `--help` describes each.
 
 ## Development
 

@@ -1,6 +1,6 @@
 """Download the full text of a publication, as published, with its supplementary files, and
 convert them to text for the curation; or one file, at a URL: `fetch` and `download`, run by
-`curation/scripts/fetch.py` and `curation/scripts/download.py`, which describe them.
+`publications/scripts/fetch.py` and `publications/scripts/download.py`, which describe them.
 
 `fetch` downloads the full text in four steps. Each step is a list of routes, each route
 answering yes or no by one test.
@@ -60,7 +60,7 @@ from dotenv import load_dotenv
 from lxml import etree
 from lxml.etree import _Element  # pyright: ignore[reportPrivateUsage]
 
-from curation.parse import (
+from publications.parse import (
     IMAGES,
     NOT_NEEDED,
     SUFFIXES,

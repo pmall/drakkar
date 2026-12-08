@@ -1,17 +1,20 @@
-# The workspace of Drakkar: database, the Drakkar database and everything around it, and
-# curation, a client of the Drakkar database that curates it.
+# The workspace of Drakkar: database, the Drakkar database and everything around it,
+# publications, the full texts of publications, and curation, the virus–human curation, which
+# uses both.
 # Each member is a package of its own; the root only runs their tools together.
 
 [tool.uv.workspace]
-members = ["database", "curation"]
+members = ["database", "publications", "curation"]
 
 [tool.uv.sources]
 database = { workspace = true }
+publications = { workspace = true }
 curation = { workspace = true }
 
 [dependency-groups]
 dev = [
     "database",
+    "publications",
     "curation",
     "lxml-stubs>=0.5.1",
     "mdformat>=1.0.0",
@@ -33,8 +36,8 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pyright]
 typeCheckingMode = "strict"
-include = ["database/src", "database/scripts", "curation/src", "curation/scripts"]
-extraPaths = ["database/src", "curation/src"]
+include = ["database/src", "database/scripts", "publications/src", "publications/scripts", "curation/src"]
+extraPaths = ["database/src", "publications/src", "curation/src"]
 
 [tool.pytest.ini_options]
-testpaths = ["database/tests", "curation/tests"]
+testpaths = ["database/tests", "publications/tests", "curation/tests"]

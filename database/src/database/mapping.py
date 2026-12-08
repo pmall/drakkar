@@ -1,5 +1,5 @@
 """Check mapping sequences on an identified entry, as the write will (`align.py`): `mapping`,
-run by `database/scripts/mapping.py`, which describes it.
+which the tool that runs it describes.
 """
 
 from typing import Any

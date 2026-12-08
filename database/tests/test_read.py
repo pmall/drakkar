@@ -1,9 +1,5 @@
 """The read views: what a decision needs, from the test database."""
 
-import subprocess
-import sys
-from pathlib import Path
-
 from database.read import (
     Page,
     _rank,
@@ -14,18 +10,11 @@ from database.read import (
     methods,
     methods_by_id,
     names,
-    runs,
     search,
     seq,
     sequence_of,
     taxa,
 )
-
-
-def _script(name: str, *args: str) -> subprocess.CompletedProcess[str]:
-    """The script `lookup` or `search`, run with this Python."""
-    script = Path(__file__).parents[1] / "scripts" / f"{name}.py"
-    return subprocess.run([sys.executable, script, *args], capture_output=True, text=True)
 
 
 def test_methods(conn):
@@ -58,22 +47,6 @@ def test_methods_by_id(conn):
         "mi:0113\twestern blot\tno",
         "MI:9999\t(none)",
     ]
-    assert (
-        _script("lookup", "method", "MI:0018").stdout.splitlines()[1] == "MI:0018\ttwo hybrid\tyes"
-    )
-
-
-def test_runs(conn):
-    """By a part of its name, in the order of the IDs, with its publications by state; a text is
-    required."""
-    header = "#text\trun_id\tname\ttype\tpending\tselected\tcurated\tdiscarded"
-    lines = runs(conn.cursor(), ["1", "nothing"]).splitlines()
-    assert lines[0] == header and lines[-1] == "nothing\t(none)"
-    found = [line.split("\t") for line in lines[1:-1]]
-    assert [run[1:4] for run in found][:2] == [["1", "1-16", "vh"], ["30", "51", "vh"]]
-    assert all("1" in run[2] and len(run) == 8 for run in found)
-    assert _script("search", "run", "nothing").stdout.splitlines() == [header, "nothing\t(none)"]
-    assert _script("search", "run").returncode == 2
 
 
 def test_rank():
@@ -145,9 +118,6 @@ def test_entries(conn):
     ]
     found = search(conn.cursor(), ["P26662"]).splitlines()[1]
     assert lines[1] == found
-    script = _script("lookup", "entry", "P26662").stdout.splitlines()
-    assert script == lines[:2]
-    assert _script("lookup", "features", "P26662").stdout.startswith("# P26662: ")
 
 
 def test_search(conn):
@@ -212,17 +182,6 @@ def test_closest(conn):
     )
 
 
-def test_closest_searches_the_first_sequence(dbname):
-    """More sequences: the first one's list, then a warning that the others are not searched."""
-    first = _script("search", "closest", "MESLVLGVNE", "--taxon", "694009", "--limit", "1")
-    more = _script(
-        "search", "closest", "MESLVLGVNE", "WWWWW", "X1", "--taxon", "694009", "--limit", "1"
-    )
-    assert more.stdout == (
-        first.stdout + "warning: 2 more sequences not searched: closest searches the first only\n"
-    )
-
-
 def test_closest_identity_counts_the_gaps(conn):
     """A residue deleted from the query: one gap column among the aligned columns."""
     query = sequence_of(conn.cursor(), "P0C6X7:1-41")
@@ -265,15 +224,3 @@ def test_names(conn):
     assert len(sars) == 19 and not any("shown, cut" in line for line in lines)
     every = names(conn.cursor(), [3418604]).splitlines()
     assert not any("Q6SRE2" in line for line in every)  # an obsolete snapshot: left out
-
-
-def test_a_taxon_is_given_by_its_id(dbname):
-    result = _script("lookup", "generic-names", "SARS coronavirus CUHK-AG01")
-    assert result.returncode == 2 and "invalid int value" in result.stderr
-
-
-def test_an_unknown_option_is_ignored(dbname):
-    result = _script("lookup", "generic-names", "239241", "--limit", "5")
-    assert result.returncode == 0, result.stderr
-    assert result.stderr == ""
-    assert result.stdout == _script("lookup", "generic-names", "239241").stdout

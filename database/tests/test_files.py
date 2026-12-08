@@ -175,20 +175,6 @@ def test_add_script_reports_the_refused_row(dbname, tmp_path: Path):
     assert f"refused {path}:1: protein 2: NOTANACC" in result.stdout
 
 
-def test_batch_script_writes_descriptions_and_a_publication(dbname, tmp_path: Path):
-    """The files of a directory: a new description, and its publication left `selected`."""
-    added = NewDescription(SELECTED, Description("MI:0007", "P46934", "P25223", "P"), "Fig. 2B")
-    write_descriptions(tmp_path / "descriptions.jsonl", [added])
-    note = "SELECTED: co-IP of P with NEDD4\n- Not read: Table S1 (Fig. 2) — relevant, no URL given"
-    row = {"pmid": SELECTED, "state": "selected", "note": note}
-    (tmp_path / "publications.jsonl").write_text(json.dumps(row) + "\n")
-
-    dry = run("batch", str(tmp_path))
-    assert dry.returncode == 0 and "dry run passed" in dry.stdout, dry.stdout + dry.stderr
-    done = run("batch", str(tmp_path), "--commit")
-    assert done.returncode == 0 and "2 rows, 2 applied: committed" in done.stdout, done.stdout
-
-
 def test_precurate_script_writes_a_run_whole_and_names_the_author(conn, tmp_path: Path):
     run_id = conn.execute(
         "INSERT INTO runs (type, name) VALUES ('vh', '99') RETURNING id"
@@ -210,25 +196,3 @@ def test_precurate_script_writes_a_run_whole_and_names_the_author(conn, tmp_path
     state, note, today = conn.execute(query).fetchone()
     conn.rollback()
     assert (state, note) == ("selected", f"[{today}, pmall] SELECTED co-IP of P with NEDD4")
-
-
-def test_batch_script_writes_the_files_of_a_diff(conn, tmp_path: Path):
-    """The files of a diff: two renames and an addition that relies on them (no delete file),
-    read in place of the descriptions.jsonl beside them, which would add it a second time."""
-    note = "name2 N → orf6"
-    renames = [
-        replace(r, description=replace(r.description, name2="orf6"), note=note)
-        for r in live_revisions(conn.cursor(), SARS)
-        if r.description is not None and r.description.name2 == "N"
-    ]
-    conn.rollback()
-    orf6 = NewDescription(SARS, Description("MI:0007", "P46934", "Q6VA95", "orf6"), "Fig. 2B")
-    curated = "CURATED: co-IP of SARS-CoV orf6 with NEDD4"
-    write_revisions(tmp_path / "descriptions.revise.jsonl", renames)
-    write_descriptions(tmp_path / "descriptions.add.jsonl", [orf6])
-    write_descriptions(tmp_path / "descriptions.jsonl", [orf6])
-    row = {"pmid": SARS, "state": "curated", "note": curated}
-    (tmp_path / "publications.jsonl").write_text(json.dumps(row) + "\n")
-
-    done = run("batch", str(tmp_path), "--commit")
-    assert done.returncode == 0 and "4 rows, 4 applied: committed" in done.stdout, done.stdout

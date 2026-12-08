@@ -8,4 +8,7 @@ The Drakkar database and everything around it: its structure, the tools that rea
 - [`sql/schema.sql`](sql/schema.sql): the structure of the database.
 - [`tests/`](tests/): the tests, on a test database built from the structure, never Drakkar.
 - [`skills/export/`](skills/export/SKILL.md): the export of the derived datasets, the generic viral proteins brought in step first.
+- [`skills/precurate-one/`](skills/precurate-one/SKILL.md): the pre-curation of one batch of publications, each selected or discarded from its title and abstract.
+- [`skills/precurate/`](skills/precurate/SKILL.md): the pre-curation of a run's pending publications, each batch by a precurator agent, merged into a file that passes the dry run and reported; the commit comes when the user asks.
+- The precurator agent, which runs `precurate-one` on one batch, is defined by each agent app in its own directory at the repository root.
 - [`generic/`](generic/): the species and generic viral proteins of the vh descriptions dataset.

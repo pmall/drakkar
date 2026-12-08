@@ -1,6 +1,6 @@
 r"""The files of a pass, and the functions that write them to Drakkar or diff them against it:
-`add`, `revise`, `precurate`, `batch` and `diff`, run by the scripts of the same names
-(`database/scripts/`), which describe them.
+`add`, `revise`, `precurate`, `batch` and `diff`, run by the tools of the same names, which
+describe them.
 
 Descriptions and publication states are written only through these functions, from files. Without
 `commit`, a write is a dry run: it applies its files, checks every invariant on the whole database

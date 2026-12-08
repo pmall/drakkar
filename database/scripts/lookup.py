@@ -16,8 +16,8 @@ define is ignored, never refused.
 `written_accessions`), an old (secondary) accession, an isoform's (`P30875-2`), a sequence version
 (`P04637.2`), a group (`P09913; O14879`, `Q15646;`, each of its accessions), case aside; it names
 its current entry, or, for an old accession, the current entries that hold it (one after a merge,
-several after a split), never an obsolete one (`current_entries`). `mapping.py` takes an accession
-the same way. A taxon is given by its NCBI ID and covers its whole subtree; it is written
+several after a split), never an obsolete one (`current_entries`). The mapping check takes an
+accession the same way. A taxon is given by its NCBI ID and covers its whole subtree; it is written
 `<ID> <name>`, a lineage `<ID> <name> < …` up to the family. A stretch of a protein is written
 `<accession>:<start>-<stop>`.
 

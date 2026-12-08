@@ -1,5 +1,5 @@
 """Convert full texts and supplementary files to the texts a curation reads, short in tokens:
-`entries` and `fill`, run by `curation/scripts/parse.py`, which describes them, and by
+`entries` and `fill`, run by `publications/scripts/parse.py`, which describes them, and by
 `fetch.py`.
 
 Each file is converted by its type, to texts written beside it and named by their format. No
@@ -619,6 +619,29 @@ def pdf(path: Path) -> str:
     if not any(pages):
         raise ParseError("no text layer: a scanned PDF")
     return "".join(f"--- page {n} ---\n\n{p}\n\n" for n, p in enumerate(pages, 1))
+
+
+def pdf_pages(path: Path, pages: Iterable[int], to: Path) -> list[Path]:
+    """The pages of a PDF as images, for what its text does not give: a page that is a picture, a
+    figure, a table that came out badly. Each page, numbered from 1 as in the text of `pdf`, is
+    written in `to` as `<pdf name>.p<page>.png`, at 150 dots per inch, replacing a file of that
+    name. Gives the images, in the order asked."""
+    try:
+        document = pymupdf.open(path)
+    except pymupdf.FileDataError as e:
+        raise ParseError(f"not a PDF: {e}") from e
+    with document:
+        count = len(document)
+        if outside := [n for n in pages if not 1 <= n <= count]:
+            numbers = ", ".join(map(str, outside))
+            raise ParseError(f"no page {numbers}: the PDF has {count} pages")
+        to.mkdir(parents=True, exist_ok=True)
+        written: list[Path] = []
+        for n in pages:
+            image = to / f"{path.name}.p{n}.png"
+            document[n - 1].get_pixmap(dpi=150).save(image)  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]
+            written.append(image)
+    return written
 
 
 # Spreadsheets

@@ -1,7 +1,7 @@
 """The reads of Drakkar a curation decision needs, on its current snapshots (read-only): one
-function per command of `database/scripts/lookup.py`, which takes IDs and gives what each names,
-and of `database/scripts/search.py`, which takes texts and gives what matches each. The scripts
-describe them, each on a cursor.
+function per command of the tools that run them, a lookup, which takes IDs and gives what each
+names, and a search, which takes texts and gives what matches each. Those tools describe them,
+each on a cursor.
 """
 
 import bisect
@@ -288,37 +288,6 @@ def methods_by_id(cur: Any, psimi_ids: list[str]) -> str:
         lines.append(
             f"{text}\t{term[0]}\t{'yes' if term[1] else 'no'}" if term else f"{text}\t(none)"
         )
-    return "\n".join(lines)
-
-
-def runs(cur: Any, texts: list[str]) -> str:
-    """The runs whose name contains each text, case aside, in the order of their IDs, each with
-    its publications counted by state. Never cut."""
-    cur.execute(
-        """
-        WITH counts AS (
-            SELECT
-                run_id,
-                count(*) FILTER (WHERE state = 'pending') AS pending,
-                count(*) FILTER (WHERE state = 'selected') AS selected,
-                count(*) FILTER (WHERE state = 'curated') AS curated,
-                count(*) FILTER (WHERE state = 'discarded') AS discarded
-            FROM associations
-            GROUP BY run_id
-        )
-        SELECT
-            r.id, r.name, r.type,
-            coalesce(c.pending, 0), coalesce(c.selected, 0),
-            coalesce(c.curated, 0), coalesce(c.discarded, 0)
-        FROM runs AS r LEFT JOIN counts AS c ON c.run_id = r.id
-        ORDER BY r.id
-        """
-    )
-    found = cur.fetchall()
-    lines = ["#text\trun_id\tname\ttype\tpending\tselected\tcurated\tdiscarded"]
-    for text in texts:
-        shown = ["\t".join(str(v) for v in run) for run in found if text.lower() in run[1].lower()]
-        lines += EVERY.lines(text, shown)
     return "\n".join(lines)
 
 

@@ -1,4 +1,4 @@
-"""The publications file of a curation batch, from its notes, run as the script."""
+"""The publications file of a curation batch, from its notes, run as the tool."""
 
 import json
 import subprocess
@@ -6,10 +6,10 @@ import sys
 from pathlib import Path
 
 
-def run(script: str, *args: str) -> subprocess.CompletedProcess[str]:
-    """A script of `scripts/`, run with this Python."""
-    path = Path(__file__).parents[1] / "scripts" / f"{script}.py"
-    return subprocess.run([sys.executable, path, *args], capture_output=True, text=True)
+def run(tool: str, *args: str) -> subprocess.CompletedProcess[str]:
+    """A tool of `drakkar-vh`, run with this Python."""
+    command = [sys.executable, "-m", "curation.cli", tool, *args]
+    return subprocess.run(command, capture_output=True, text=True)
 
 
 def rows(path: Path) -> list[dict[str, int | str]]:
