@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run Claude Code on this repository as the curation runs it: ./claude.sh [claude arguments]
+# Run Claude Code on this repository as the curation runs it: ./launchers/claude.sh [claude arguments]
 #
 # The environment of the checkout is first on the PATH of the session: `drakkar-vh`,
 # its tools, and its `python3`. Sets
@@ -8,14 +8,9 @@
 # and CURATOR_APP, Claude Code with its version.
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
-# The environment of this checkout, brought up to date, then first on the PATH of this
-# session only: `drakkar-vh`, its tools, and `python3`, with the packages the agents use
-# to read files and figures, are the checkout's, never the machine's.
-uv sync --quiet
-PATH="$PWD/.venv/bin:$PATH"
-export PATH
+. launchers/env.sh
 
 # setting <key>: the value of one key of the curator agent's frontmatter.
 setting() {

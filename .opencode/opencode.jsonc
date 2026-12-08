@@ -1,0 +1,7 @@
+// opencode settings of this repository.
+{
+  // Commands run in bash, as the skills write them.
+  "shell": "/bin/bash",
+  // The model the launcher names, for the session and its subagents.
+  "model": "{env:CURATOR_MODEL}"
+}

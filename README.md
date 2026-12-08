@@ -30,7 +30,7 @@ The repository is a uv workspace of three packages, each with its code, tests, d
 - [`publications/`](publications/README.md), **the full texts**: a publication's article and files downloaded as published and converted to text, and the `fetch` skill, which downloads the full texts of a run and forms its next batch. The same for any curation.
 - [`curation/`](curation/README.md), **the virus–human curation**, a client of both: the `curate-one` skill, which curates one publication, the `curate` skill, which curates a batch, one curator agent and one reviewer agent per publication, the `review-one` skill, which reviews one curated publication, and `drakkar-vh`, the command of the tools its agents run.
 
-[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. Each agent app has its own directory, with its agents and its links to the skills of the packages: [`.claude/`](.claude/) for Claude Code, which [`claude.sh`](claude.sh) starts, and [`.vibe/`](.vibe/) for Mistral Vibe, which [`vibe.sh`](vibe.sh) starts. Both scripts bring the environment up to date and put it first on the `PATH` of the session they start: its commands and its Python are the checkout's.
+[`AGENTS.md`](AGENTS.md) holds the agent's instructions: how it works with the user, writes to and queries the database, and where everything is. Each agent app has its own directory, with its agents and its links to the skills of the packages: [`.claude/`](.claude/) for Claude Code, [`.vibe/`](.vibe/) for Mistral Vibe and [`.opencode/`](.opencode/) for opencode. Each app is started by its launcher, a script of [`launchers/`](launchers/): it brings the environment up to date and puts it first on the `PATH` of the session it starts, so that its commands and its Python are the checkout's.
 
 ## Running it
 
@@ -51,7 +51,7 @@ In Claude Code, run from the repository:
 - `/review-one` reviews one curated publication and replies what is wrong; it writes nothing.
 - `/export` exports the derived datasets.
 
-Each skill is started by the user only; the precurator, curator and reviewer agents preload `precurate-one`, `curate-one` and `review-one`. The curation's tools are those of its command, run by name from any directory, `drakkar-vh <tool>`, in a session started by `./claude.sh` or `./vibe.sh`; the database's and the full texts' are scripts, run by their path from the repository root, `uv run ./<package>/scripts/<tool>.py`; `--help` describes each.
+Each skill is started by the user only; the precurator, curator and reviewer agents preload `precurate-one`, `curate-one` and `review-one`. The curation's tools are those of its command, run by name from any directory, `drakkar-vh <tool>`, in a session started by a launcher, `./launchers/<app>.sh`; the database's and the full texts' are scripts, run by their path from the repository root, `uv run ./<package>/scripts/<tool>.py`; `--help` describes each.
 
 ## Development
 
