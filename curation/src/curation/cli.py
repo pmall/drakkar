@@ -277,7 +277,7 @@ def pages(argv: list[str]) -> None:
         drakkar-vh pages <dir> <pdf> <pages>...
 
     Each page of `<pdf>`, numbered from 1 as in its text (`--- page <n> ---`), given alone (`3`) or
-    as a range (`2-4`), is saved in `<dir>` (`<dir>/work/` of a publication) as
+    as a range (`2-4`), is saved in `<dir>` (`<dir>/work/` or `<dir>/review/` of a publication) as
     `<pdf name>.p<page>.png`, replacing a file of that name. Prints the path of each image, one per
     line. A file that is not a PDF, or a page it does not have, is refused: the exit code is 1.
     """
