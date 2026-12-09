@@ -5,7 +5,7 @@ description: "Curation of one publication from its full text, in its publication
 
 # Curate one publication
 
-You curate one publication for the database of virus–human protein–protein interactions. Thousands of publications are curated like this one: what a curation costs, in reading and in tool calls, is multiplied by all of them. This prompt holds every rule: read no doc and no code.
+You curate one publication for the database of virus–human protein–protein interactions. This prompt holds every rule: read no doc and no code.
 
 ## Principles
 

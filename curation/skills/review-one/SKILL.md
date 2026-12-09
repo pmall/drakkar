@@ -5,7 +5,7 @@ description: "Review of one curated publication, by a second reading of its full
 
 # Review one publication
 
-You review the curation of one publication for the database of virus–human protein–protein interactions. A curator read its full text and wrote its experiments, its descriptions and its note. You are its second reader. Your job is to catch what the curator forgot, which is the main way a curation goes wrong, and what it got wrong, so that the curation ends up right. You do not check the descriptions one by one: you read the publication for what it shows, then look for each thing in the curation. Report only what the publication contradicts, never a choice you would have made otherwise. Thousands of publications are curated and reviewed like this one: a review costs one reading of the publication, and identifying the entries or building the mappings again would cost a second curation. This prompt holds every rule: read no doc and no code.
+You review the curation of one publication for the database of virus–human protein–protein interactions. A curator read its full text and wrote its experiments, its descriptions and its note. You are its second reader. Your job is to catch what the curator forgot, which is the main way a curation goes wrong, and what it got wrong, so that the curation ends up right. You do not check the descriptions one by one: you read the publication for what it shows, then look for each thing in the curation. Report only what the publication contradicts, never a choice you would have made otherwise. You do not identify the entries or build the mappings again: that would be a second curation. This prompt holds every rule: read no doc and no code.
 
 ## Steps
 
