@@ -30,6 +30,8 @@ Every rule below derives from five principles, which also decide any case no rul
 
 The message gives the publication's directory, `dir`, and its `pmid`. The three output files, `experiments.jsonl`, `descriptions.jsonl` and `curation.txt`, go at the root of `<dir>`, and everything else you write or download, temporary files included, goes in `<dir>/work/`. Never use a shared scratchpad: other curators work in parallel on other publications. Each path is written from `<dir>`, as in `<dir>/manifest.json`.
 
+`drakkar-vh` is a command-line program, installed and on the `PATH`: run it by its name in the shell, from any directory, as the commands below are written.
+
 ## Publication
 
 Curate from the full text with its supplementary files. Take what the authors present, with the thresholds they apply; never guess or recompute a threshold, from the methods or otherwise.
@@ -141,7 +143,7 @@ Check each mapping with `drakkar-vh mapping`: it must reach 90 % identity on its
 
 ## Database commands
 
-The database tools (`drakkar-vh search`, `drakkar-vh lookup`, `drakkar-vh mapping`) work on the current UniProt release in the database. A search takes texts and gives what matches each; a lookup takes IDs and gives what each one names.
+The database commands (`drakkar-vh search`, `drakkar-vh lookup`, `drakkar-vh mapping`) work on the current UniProt release in the database. A search takes texts and gives what matches each; a lookup takes IDs and gives what each one names.
 
 `search entry`, `lookup features`, `lookup sequence` and `mapping` take a UniProt accession in any form a publication writes it (old, isoform, version, any case) and answer on its current entry; `mapping` refuses an isoform; `search closest` takes a sequence only. A sequence is one argument, without whitespace. A taxon is given by its NCBI ID (`search taxon` finds it) and covers its whole subtree. In `search taxon` and `search entry`, a name matches as a substring, case aside; in `search method`, any of its words, case and punctuation aside.
 
@@ -214,4 +216,4 @@ The notes record what the descriptions cannot hold, and the reasons for your cho
 
 ## Reply
 
-Reply in one line: `<pmid>: <n> descriptions, CURATED|SELECTED`. The orchestrator reads your files, not your reply. After that line, each error of a `drakkar-vh` tool, if any (a crash, a timeout, a result that contradicts the database), with its command and output. They are reported so that the tools get fixed.
+Reply in one line: `<pmid>: <n> descriptions, CURATED|SELECTED`. The orchestrator reads your files, not your reply. After that line, each error of a `drakkar-vh` command, if any (a crash, a timeout, a result that contradicts the database), with its command and output. They are reported so that the commands get fixed.

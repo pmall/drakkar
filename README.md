@@ -48,7 +48,7 @@ In Claude Code, run from the repository:
 - `/curate` curates a batch, one curator agent per publication, each publication then reviewed by a reviewer agent and fixed by its curator, and ends with its dry run and report; nothing is written before the user asks for the commit.
 - `/precurate-one` pre-curates one batch of titles and abstracts, as a file.
 - `/curate-one` curates one publication from its directory into its descriptions and its note, as files.
-- `/review-one` reviews one curated publication and replies what is wrong; it writes nothing.
+- `/review-one` reviews one curated publication by a second reading of its full text, and replies what the curation forgot and what it got wrong.
 - `/export` exports the derived datasets.
 
 Each skill is started by the user only; the precurator, curator and reviewer agents preload `precurate-one`, `curate-one` and `review-one`. The curation's tools are those of its command, run by name from any directory, `drakkar-vh <tool>`, in a session started by a launcher, `./launchers/<app>.sh`; the database's and the full texts' are scripts, run by their path from the repository root, `uv run ./<package>/scripts/<tool>.py`; `--help` describes each.
