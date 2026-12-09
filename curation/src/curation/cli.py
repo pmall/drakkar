@@ -15,6 +15,7 @@ reads the `.env` of that checkout, whatever the current directory.
 
 import argparse
 import inspect
+import json
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -22,7 +23,6 @@ from pathlib import Path
 import database.files
 import database.mapping
 import database.read
-import publications.fetch
 import publications.parse
 from database.db import connect, reading
 
@@ -238,37 +238,36 @@ def genbank(argv: list[str]) -> None:
         print(curation.genbank.seq(eutils, args.locations))
 
 
-def download(argv: list[str]) -> None:
-    """Download the file at each URL, and convert it to text for the curation.
+def parse(argv: list[str]) -> None:
+    """Convert files to the texts a curation reads, as the full text is converted.
 
-        drakkar-vh download <dir> <url>... [--name <name>]
+        drakkar-vh parse <file>...
 
-    For a file looked up (a dataset the text cites, a supplier's page or datasheet, a sequence):
-    saved in `<dir>` (`<dir>/work/` of a publication) under the name its URL gives, with the type
-    from the response when the name gives none; with `--name`, one URL, under that name, with the
-    extension of its type when it has none, replacing a file of that name.
-
-    Whatever its size. Each file made ready to read and converted beside it: an archive replaced by
-    its files, `<archive>.<file>` (its videos left out), a document's images saved beside it, a
-    TIFF or a BMP image saved as PNG, each file but an image converted. Under a `#` header, one
-    line per file, starting with its URL: its entry, as in the manifest
-    (`publications/src/publications/parse.py`), in JSON, its paths starting with `<dir>` (an image:
-    `file` alone), or why it could not be had (the HTTP outcome, not converted). An option the tool
-    does not define is ignored, never refused.
+    For a file fetched by any means that is not text (a spreadsheet, a PDF, a document, a web
+    page, an archive), in `<dir>/work/` of a publication. Each file made ready to read and
+    converted beside it: an archive replaced by its files, `<archive>.<file>` (its videos left
+    out), a document's images saved beside it, a TIFF or a BMP image saved as PNG, each file but
+    an image converted, by the type its extension names. Under a `#` header, one line per file it
+    gives, starting with the file given: its entry, as in the manifest
+    (`publications/src/publications/parse.py`), in JSON, its paths as the file was given (an image:
+    `file` alone), or why it was not converted. A file that does not exist is refused: the exit
+    code is 1. No network.
     """
-    parser = _parser(download)
-    parser.add_argument("dir", type=Path)
-    parser.add_argument("urls", nargs="+")
-    parser.add_argument("--name")
+    parser = _parser(parse)
+    parser.add_argument("files", nargs="+", metavar="file")
     args, _ = parser.parse_known_args(argv)  # an option it does not define is ignored
-    if args.name and len(args.urls) > 1:
-        parser.error("--name names one file: give one URL")
-    lines = [
-        f"{url}\t{line}"
-        for url in args.urls
-        for line in publications.fetch.download(args.dir, url, name=args.name)
-    ]
-    print("\n".join(["#url\tmanifest entry, or why", *lines]))
+    lines: list[str] = []
+    for file in args.files:
+        try:
+            found = publications.parse.entries(Path(), file)
+        except publications.parse.ParseError as e:
+            sys.exit(f"{file}: {e}")
+        for entry in found:
+            if why := entry.pop("not_converted", None):
+                lines.append(f"{file}\t{entry['file']}: not converted, {why}")
+            else:
+                lines.append(f"{file}\t{json.dumps(entry, ensure_ascii=False)}")
+    print("\n".join(["#file\tmanifest entry, or why", *lines]))
 
 
 def pages(argv: list[str]) -> None:
@@ -376,7 +375,7 @@ def batch(argv: list[str]) -> None:
 
 TOOLS: dict[str, Tool] = {
     tool.__name__: tool
-    for tool in (search, lookup, mapping, genbank, download, pages, notes, diff, batch)
+    for tool in (search, lookup, mapping, genbank, parse, pages, notes, diff, batch)
 }
 
 

@@ -164,7 +164,7 @@ Download the other files an interactor, its coordinates or a mapping need (a seq
 
 - `drakkar-vh genbank search <query>... [--limit <n>]`: the GenBank and RefSeq protein records of each query (NCBI search syntax), or the proteins a genome's accession codes for; for a strain UniProt lacks.
 - `drakkar-vh genbank seq <accession>[:<start>-<stop>]...`: the sequence of each protein record, or its stretch, 1-based, inclusive.
-- `drakkar-vh download <dir>/work <url>...`: the file at each URL, converted to text, for datasets and supplier pages.
+- `drakkar-vh parse <file>...`: a file you fetched that is not text (a spreadsheet, a PDF, a document, an archive), converted beside it as the full text is.
 - `drakkar-vh pages <dir>/work <pdf> <pages>...`: a fallback, only when your read tool cannot open a PDF: its pages, each a number or a range (`2-4`), saved as images.
 
 Records served by URL:

@@ -54,7 +54,7 @@ def test_the_command_lists_its_tools():
     """Without a tool, or with one that is none: the tools."""
     listed = ", ".join(TOOLS)
     assert sorted(TOOLS) == sorted(
-        ["batch", "diff", "download", "genbank"] + ["lookup", "mapping", "notes", "pages", "search"]
+        ["batch", "diff", "genbank", "lookup"] + ["mapping", "notes", "pages", "parse", "search"]
     )
     for result in (command(), command("sql")):
         assert result.returncode == 2 and result.stderr.endswith(f"tools: {listed}\n")
@@ -73,6 +73,23 @@ def test_pages_saves_the_pages_of_a_range(tmp_path: Path):
     assert all((work / f"a.pdf.p{n}.png").exists() for n in (1, 2, 3))
     refused = run("pages", str(work), str(pdf), "4")
     assert refused.returncode == 1 and "no page 4" in refused.stderr
+
+
+def test_parse_converts_a_file_beside_it(tmp_path: Path):
+    """A file on disk converted beside it, its entry after the file given; a file without an
+    extension says why it is not converted; a file that does not exist is refused."""
+    page = tmp_path / "page.html"
+    page.write_text("<html><body><p>hello</p></body></html>")
+    bare = tmp_path / "bare"
+    bare.write_text("x")
+    lines = run("parse", str(page), str(bare)).stdout.splitlines()
+    assert lines[0] == "#file\tmanifest entry, or why"
+    file, entry = lines[1].split("\t")
+    assert file == str(page) and json.loads(entry)["text"] == f"{page}.html"
+    assert Path(f"{page}.html").read_text().strip() == "<p>hello</p>"
+    assert lines[2] == f"{bare}\t{bare}: not converted, no converter for files without extension"
+    refused = run("parse", str(tmp_path / "none.pdf"))
+    assert refused.returncode == 1 and "no such file" in refused.stderr
 
 
 # --- lookup and search ----------------------------------------------------------------------------
