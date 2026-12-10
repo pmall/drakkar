@@ -998,6 +998,26 @@ def test_download_has_no_limit(tmp_path: Path):
     assert server.limits[url] is None
 
 
+def test_download_refuses_a_page_in_place_of_a_file(tmp_path: Path):
+    """A site's wait page, sent as a success in place of the PDF asked: not saved, by the name
+    given as by the name the URL gives."""
+    url = "https://pmc.ncbi.nlm.nih.gov/articles/instance/1/bin/s1.pdf"
+    server = Server({url: ok(b"<html>Preparing to download</html>", "text/html")})
+    why = ["HTTP 200, a web page, not the .pdf file"]
+    assert download(tmp_path, url, server) == why
+    by_name = "https://journal.org/download?id=2"
+    server = Server({by_name: ok(b"<html>Log in</html>", "text/html")})
+    assert download(tmp_path, by_name, server, "s1.pdf") == why
+    assert not tmp_path.exists() or not any(tmp_path.iterdir())
+
+
+def test_download_saves_a_page_asked_as_a_page(tmp_path: Path):
+    """A page looked up, a supplier's datasheet: a web page is the file."""
+    url = "https://supplier.com/datasheet/ab1234"
+    lines = download(tmp_path, url, Server({url: ok(b"<html><p>ab1234</p></html>", "text/html")}))
+    assert json.loads(lines[0])["file"] == str(tmp_path / "ab1234.html")
+
+
 def test_download_failure(tmp_path: Path):
     url = "https://journal.org/suppl/s1.xlsx"
     assert download(tmp_path, url, Server({})) == ["HTTP 404"]  # its line starts with the URL

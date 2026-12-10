@@ -15,8 +15,10 @@ beside it, a TIFF or a BMP image saved as PNG, each file but an image converted.
 header, one line per file, starting with its URL: its entry, as in the manifest
 (`publications/src/publications/parse.py`), in JSON, its paths starting with `<dir>` (an image:
 `file`
-alone), or why it could not be had (the HTTP outcome, not converted). An option the script does
-not define is ignored, never refused.
+alone), or why it could not be had (the HTTP outcome, not converted). A web page answered in place
+of a file of another type (a `.pdf`, a `.xlsx`), as a site's challenge, login or wait page is, is
+not saved: its line says so, and the file is to be had another way. An option the script does not
+define is ignored, never refused.
 """
 
 import argparse

@@ -980,10 +980,15 @@ def download(out: Path, url: str, get: Get = http_get, name: str | None = None) 
     """The file at a URL saved in `out`, under the name given (with the extension of its type
     when it has none), replacing a file of that name, else under the name its URL gives, made
     ready to read and converted (`entries`); returns one line per file: its entry, as in the
-    manifest (paths starting with `out`), or why it could not be had or converted."""
+    manifest (paths starting with `out`), or why it could not be had or converted. A web page
+    answered in place of a file of another type (a site's challenge, its login or its wait page,
+    sent as a success) is not the file: nothing is saved."""
     r = get(url)
     if r.status != 200:
         return [_outcome(r)]
+    asked = extension(name or "") or extension(file_name(url))
+    if _is_html(r) and asked not in ("", ".html", ".htm"):
+        return [f"HTTP 200, a web page, not the {asked} file"]
     if name:
         path = save_as(out, _saved_name(name, r.url or url, r.content_type), r.body)
     else:
